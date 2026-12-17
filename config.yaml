@@ -1,0 +1,27 @@
+project:
+  name: kids-rhyme-autopilot
+  languages: [en, hi]
+  formats: [long, short]
+  daily_outputs: 4
+  region: IN
+  trend_query: nursery rhymes kids songs
+  trend_lookback_days: 7
+  style_rotation: [2d, 3d]
+  output_dir: output
+  made_for_kids: true
+  category_id: '10'
+  privacy_status: private
+  publish_enabled: false
+  long_duration_seconds: 150
+  short_duration_seconds: 35
+  fps: 12
+  width: 1280
+  height: 720
+  voice_en: en-us
+  voice_hi: hi
+  music_volume: 0.12
+  voice_volume: 1.0
+safety:
+  dry_run_by_default: true
+  require_manual_approval_before_publication: true
+  max_uploads_per_run: 4
