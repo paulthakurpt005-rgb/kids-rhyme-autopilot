@@ -1,6 +1,13 @@
 {
-  "theme_cursor": 0,
-  "style_cursor": 0,
+  "theme_cursor": 1,
+  "style_cursor": 1,
   "published": [],
-  "theme_performance": {}
+  "theme_performance": {},
+  "last_run": {
+    "at": "2026-12-17T19:10:50.068174+00:00",
+    "theme": "animals",
+    "style": "2d",
+    "trend_source": "fallback-rotation",
+    "outputs": 4
+  }
 }
