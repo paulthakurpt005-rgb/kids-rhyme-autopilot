@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from src.research import _classify, _duration_seconds, research_trends
+from src.research import _classify, _duration_seconds, _published_age_days, research_trends
 
 
 class FakeExtractor:
@@ -29,6 +29,7 @@ class TrendResearchTests(unittest.TestCase):
         self.assertEqual(_duration_seconds("PT2M10S"), 130)
         self.assertEqual(_duration_seconds(130), 130)
         self.assertEqual(_duration_seconds("PT0S"), 0)
+        self.assertEqual(_published_age_days("not-a-date", datetime(2026, 12, 19, tzinfo=timezone.utc)), float("inf"))
 
     def test_theme_classifier(self):
         self.assertIn("animals", _classify("Five little ducks at the farm"))
