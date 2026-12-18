@@ -17,7 +17,7 @@
 - The report never labels a fallback theme as a trend. Routine research diagnostics record source failures without treating an external outage as a unit-test/code failure; strict `--require-live-research` remains an opt-in gate only.
 
 ## Expanded trend and creative systems
-- Research adapters now include YouTube public metadata (subject to bot blocking), Google Trends RSS, Google News RSS, Bing News RSS, Reddit public-search RSS, and public Bluesky post search with public engagement counts where exposed.
+- Research adapters now include YouTube public metadata (subject to bot blocking), Google Trends RSS, Google News RSS, Bing News RSS, Reddit public-search RSS, and public Bluesky post search with public engagement counts where exposed, and Bing-indexed discovery of public YouTube channel pages/TikTok/Instagram pages when indexed.
 - Reddit is only a public discussion signal; Bing/Google News are editorial context. None is treated as YouTube performance or children's audience analytics.
 - TikTok and Instagram remain explicitly unavailable without a compliant public data source or authorized access. No login scraping or anti-bot evasion is used.
 - YouTube CAPTCHA/bot challenge/429 stops further YouTube search attempts in that run.
