@@ -99,7 +99,8 @@ def main():
             video=folder/"video.mp4"
             render_video(scene_video,audio,song["lines"]+song["chorus"],video,seconds,width,height,fps)
             quality=validate_video(video,seconds,visual_style=style_used,expected_width=width,expected_height=height)
-            metadata={"title":f"{song['title']} | Kids Nursery Rhyme | {lang.upper()}","description":song["description"]+"\n\nOriginal lyrics and original synthesized accompaniment. Created for preschool sing-along learning.\n#nurseryrhymes #kidssongs #preschool",
+            metadata={"title":f"{song['title']} | Kids Nursery Rhyme | {lang.upper()}","description":song["description"]+"\n\nTechnical prototype only: spoken synthetic voice and basic synthesized tones. Not a finished nursery-rhyme song; not approved for publication.\n#nurseryrhymes #kidssongs #preschool",
+                       "production_status":"prototype-not-for-publication","audio_type":"spoken-tts-plus-basic-synth","creative_quality":"not_assessed",
                        "theme":theme,"language":lang,"format":fmt,"visual_style":style_used,"duration_seconds":seconds,"quality_check":quality,
                        "video":str(video.relative_to(ROOT)),"thumbnail":str(thumb.relative_to(ROOT)),"trend_source":trends["source"]}
             (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
