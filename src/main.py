@@ -39,6 +39,7 @@ def main():
     # Environment variables alone must never enable uploads.
     publish = (
         os.getenv("ENABLE_PUBLISH", "false").lower() == "true"
+        and not args.smoke_test
         and not args.dry_run
         and os.getenv("FORCE_DRY_RUN", "false").lower() != "true"
         and bool(cfg.get("publish_enabled", False))
