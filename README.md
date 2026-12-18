@@ -23,7 +23,7 @@ A technically valid MP4 is not necessarily a good children's song. A production 
 5. **Child safety and policy:** age-appropriate themes, safe actions, no frightening or manipulative material, correct Made for Kids declaration where applicable, and human review before any first public release.
 6. **Channel packaging:** accurate searchable title/description, strong original thumbnail, language-specific metadata, coherent playlists, and no misleading claims or keyword stuffing.
 
-The current technical gate does **not** establish musical, artistic, child-safety, or audience-retention quality. Channel analytics code now parses YouTube Analytics reports by returned column headers and includes watch time, average view duration/percentage, likes, comments, shares and subscriber changes; live collection still requires valid channel OAuth access.
+The current technical gate does **not** establish musical, artistic, child-safety, or audience-retention quality. Channel analytics code now parses YouTube Analytics reports by returned column headers and includes watch time, average view duration/percentage, likes, comments, shares and subscriber changes. Collection is independently controlled by `analytics_enabled` (off by default) and requires valid channel OAuth secrets; it does not require a public upload.
 
 ## Channel growth system to build
 - Separate English and Hindi content identities/playlists, with consistent naming and metadata.
