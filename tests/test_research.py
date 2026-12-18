@@ -133,6 +133,25 @@ class TrendResearchTests(unittest.TestCase):
         self.assertEqual(client.calls, 1)
         self.assertTrue(any("circuit breaker" in e for e in report["research_errors"]))
 
+    def test_public_social_context_can_inform_low_confidence_theme(self):
+        social = {
+            "reddit_public_discussions": [],
+            "bluesky_public_posts": [{"text": "Cute animal nursery songs", "themes": ["animals"]}],
+            "source_coverage": {"reddit_public_discussions": {"status": "unavailable", "items": 0},
+                                "bing_news": {"status": "unavailable", "items": 0},
+                                "bluesky_public_search": {"status": "ok", "items": 1}},
+            "errors": [],
+        }
+        report = research_trends(
+            None, "IN", "", 7, {},
+            yt_client=type("Blocked", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(),
+            trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0, "items": [], "relevant_items_detail": []},
+            news_fetcher=_empty_news, social_fetcher=lambda region: social)
+        self.assertEqual(report["source"], "public-social-context")
+        self.assertEqual(report["theme"], "animals")
+        self.assertEqual(report["confidence"], "low")
+        self.assertIn("not children's video views", report["theme_basis"])
+
     def test_google_news_context_is_not_reported_as_youtube_performance(self):
         news = {"status": "ok", "items_found": 1, "errors": [], "items": [{
             "title": "New nursery rhymes for kids released",
