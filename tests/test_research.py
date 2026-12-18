@@ -39,8 +39,9 @@ def _empty_news(region):
 def _empty_social(region):
     return {"reddit_public_discussions": [], "bing_news": [],
             "source_coverage": {"reddit_public_discussions": {"status": "unavailable", "items": 0},
-                                "bing_news": {"status": "unavailable", "items": 0}},
-            "errors": []}
+                                "bing_news": {"status": "unavailable", "items": 0},
+                                "bluesky_public_search": {"status": "unavailable", "items": 0}},
+            "bluesky_public_posts": [], "errors": []}
 
 
 class TrendResearchTests(unittest.TestCase):
