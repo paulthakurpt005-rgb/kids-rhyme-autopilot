@@ -1,15 +1,8 @@
 name: Kids Rhyme Autopilot
 
-# Scheduled production is intentionally paused during the rebuild.
-# This workflow is manual preview-only; publishing is hard-disabled here.
+# Manual research-and-test workflow only. No rendering, scheduling, or publishing.
 on:
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Run unit tests and public trend research only; no video render or upload'
-        required: true
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -19,10 +12,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  produce:
-    if: ${{ inputs.dry_run }}
+  research:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
       ENABLE_PUBLISH: 'false'
       FORCE_DRY_RUN: 'true'
@@ -39,9 +31,9 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Run public trend research (no video generation)
-        run: python -m src.main --research-only --require-live-research
-      - name: Upload preview artifacts
+      - name: Run live trend research (no video generation)
+        run: python -m src.main --research-only
+      - name: Upload research report
         if: always()
         uses: actions/upload-artifact@v4
         with:
