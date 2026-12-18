@@ -38,7 +38,7 @@ The current technical gate does **not** establish musical, artistic, child-safet
 See [AUDIO_MODEL_FEASIBILITY.md](AUDIO_MODEL_FEASIBILITY.md) for the candidates reviewed and why none has yet been approved for both English and Hindi commercial use on the available free compute.
 
 ## Current workflow
-GitHub Actions is manual preview-only. The preview is a **technical smoke test**, not a channel-ready sample. Publishing is disabled in both configuration and workflow. Daily automation must not be re-enabled until the music, animation, creative, analytics, and safety gates are implemented and validated.
+GitHub Actions is manual research-and-test-only. It runs unit tests and public trend discovery, then uploads the trend report. It does not render a video or upload to YouTube. This avoids producing another poor-quality placeholder video. Publishing is disabled in both configuration and workflow. Daily automation must not be re-enabled until the music, animation, creative, analytics, and safety gates are implemented and validated.
 
 ## Local tests
 ```bash
