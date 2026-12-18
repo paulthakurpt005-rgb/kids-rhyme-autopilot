@@ -36,3 +36,13 @@ Trend tests use fake providers and do not require credentials. Passing unit test
 
 ## Zero-cost constraints
 Open-source software removes licence fees, not compute requirements. High-quality singing synthesis and detailed 3D animation may exceed free GitHub-hosted runner limits. Do not silently add a paid API, trial, billing account, or lower-quality fallback.
+
+
+## Expanded trend intelligence and creative novelty (rebuild branch)
+- Public trend discovery now checks YouTube public video metadata when accessible, Google Trends RSS, Google News RSS (English/Hindi), Bing News RSS, and Reddit public-search RSS discussions.
+- Reddit is a public social-discussion signal, not a representative sample of parents or children. News coverage is an editorial signal. Neither is mislabelled as video views, watch time, or proof that a format is viral.
+- TikTok and Instagram are reported as unavailable unless a compliant public source or authorized integration is configured; this build does not scrape logged-in feeds or bypass platform restrictions.
+- YouTube anti-bot/CAPTCHA/429 response triggers a circuit breaker. No cookies, proxy rotation, fake browser identities, or anti-bot evasion.
+- Creative briefs now include a concept premise, three named characters, story beats, camera/editing direction, music direction, sound-design direction, and a novelty signature. A recent-character ledger rotates character selection within a run and wherever local state persists.
+- A run cannot guarantee never-repeating characters across fresh stateless GitHub-hosted runners unless a small novelty history is retained between runs. Current publishing remains disabled.
+- Important: creative briefs and editing specifications are not yet a professional rendered video. The current Blender renderer, spoken TTS audio, and template lyrics remain unapproved; the new brief does not falsely mark those systems as fixed.
