@@ -32,3 +32,13 @@ A candidate is rejected unless its declared visual mode is exactly `3d-animated`
 - A smoke-test mode renders one 12-second English Short. GitHub Actions is configured to run this test on rebuild-branch commits, with uploads hard-disabled.
 - The frame-motion gate samples the finished video and rejects insufficient frame changes.
 - The smoke test has not yet been confirmed successful; inspect its Actions result before expanding to all four daily outputs.
+
+
+## Nursery-rhyme trend research implemented
+- Replaced title-keyword counting with focused YouTube discovery searches for English nursery rhymes, preschool songs, and Hindi balgeet.
+- Fetches public video statistics and duration for search results; filters candidate lengths and ranks videos using views per day with a modest likes/comments engagement signal.
+- Aggregates the evidence into the six supported themes and selects a theme from the strongest observed trend signal.
+- Writes analyzed video metadata and theme aggregates to `output/trend_report.json`.
+- Uses the optional `YOUTUBE_API_KEY` GitHub Actions secret. Without it, or if the API fails, it clearly reports fallback rotation rather than claiming live research.
+- Added offline unit tests using a fake YouTube API client. The workflow runs unit tests before the render preview.
+- Live trend research has not yet been verified against a real API key in Actions. The API key must be added as a repository secret for real searches.
