@@ -100,6 +100,8 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
             description = item.get("description") or ""
             video = {
                 "video_id": video_id,
+                "search_language": language,
+                "format": "short" if duration <= 60 else "long",
                 "title": title,
                 "channel": item.get("channel") or item.get("uploader") or "",
                 "published_at": upload_date or "",
@@ -160,6 +162,49 @@ def research_trends(
             for key in ("views_per_day", "average_engagement_rate", "trend_score"):
                 stats[key] = round(stats[key] / count, 4)
 
+    # Aggregate channel-level and format-level evidence so one viral outlier
+    # does not masquerade as broad competitor momentum.
+    channel_buckets: dict[str, list[dict]] = {}
+    format_buckets: dict[str, list[dict]] = {"short": [], "long": []}
+    for video in videos:
+        channel = video.get("channel") or "Unknown channel"
+        channel_buckets.setdefault(channel, []).append(video)
+        format_buckets[video["format"]].append(video)
+
+    top_channels = []
+    for channel, items in channel_buckets.items():
+        top_channels.append({
+            "channel": channel,
+            "videos_found": len(items),
+            "total_views": sum(item["views"] for item in items),
+            "average_views_per_day": round(
+                sum(item["views_per_day"] for item in items) / len(items), 1
+            ),
+            "average_engagement_rate": round(
+                sum(item["engagement_rate"] for item in items) / len(items), 4
+            ),
+            "themes": sorted({
+                theme for item in items for theme in item["themes"]
+            }),
+        })
+    top_channels.sort(
+        key=lambda item: (item["average_views_per_day"], item["videos_found"]),
+        reverse=True,
+    )
+
+    format_stats = {
+        name: {
+            "videos": len(items),
+            "average_views_per_day": round(
+                sum(item["views_per_day"] for item in items) / len(items), 1
+            ) if items else 0.0,
+            "average_engagement_rate": round(
+                sum(item["engagement_rate"] for item in items) / len(items), 4
+            ) if items else 0.0,
+        }
+        for name, items in format_buckets.items()
+    }
+
     performance = state.get("theme_performance", {})
     proven = {key: float(value.get("average_views", 0))
               for key, value in performance.items()
@@ -188,10 +233,13 @@ def research_trends(
                    ([query] if query and query.casefold() not in {q.casefold() for q, _ in SEARCH_QUERIES} else []),
         "videos_analyzed": len(videos),
         "theme_stats": theme_stats,
+        "format_stats": format_stats,
+        "top_channels": top_channels[:10],
         "top_videos": [
             {key: video[key] for key in (
-                "video_id", "title", "channel", "published_at", "duration_seconds",
-                "views", "likes", "comments", "views_per_day", "engagement_rate",
+                "video_id", "title", "channel", "search_language", "format",
+                "published_at", "duration_seconds", "views", "likes", "comments",
+                "views_per_day", "engagement_rate",
                 "trend_score", "themes")}
             for video in videos[:15]
         ],
