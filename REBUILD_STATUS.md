@@ -14,11 +14,11 @@
 - Current technical quality checks inspect streams, duration, dimensions, frame rate and frame changes. They do not assess musicality, vocal quality, storytelling, child appeal, child safety, or retention.
 - The yt-dlp trend search groups sampled results by theme, competitor channel and short/long format. It has offline fake-extractor tests. Live YouTube extraction has not yet been confirmed and may be rate-limited or blocked.
 - Channel analytics parsing now includes watch time, average view duration/percentage, likes, comments, shares and subscriber changes; live collection still requires valid YouTube channel OAuth and has not been verified.
-- A prior 12-second smoke render proved only that Blender/FFmpeg can produce an animated MP4; it was not a quality approval.
+- A prior 12-second smoke render proved only that Blender/FFmpeg can produce an animated MP4; it was not a quality approval. Further renderer previews are paused until the animation system is replaced.
 
 ## Immediate guardrails
 - 3D-only is enforced in config; no 2D fallback is allowed.
-- The smoke test is a technical diagnostic only, not a publishable sample.
+- The manual Actions workflow now runs unit tests and trend research only; it deliberately does not render another low-quality placeholder video.
 - Do not run four-output production or public uploads until proper sung vocals, music arrangement, expressive animation and content-quality gates exist.
 - No daily schedule until resource usage and output quality have been validated.
 
