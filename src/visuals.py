@@ -34,7 +34,7 @@ def render_video(scene_video: Path, audio: Path, lines: list[str], out: Path,
     write_srt(lines,seconds,srt)
     vf=(f"subtitles={srt.as_posix()}:force_style='FontName=Noto Sans Devanagari,"
         "FontSize=32,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,"
-        "BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=45'")
+        "BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=50'")
     cmd=[
         "ffmpeg","-y","-hide_banner","-loglevel","error",
         "-i",str(scene_video),"-i",str(audio),
