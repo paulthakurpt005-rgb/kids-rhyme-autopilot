@@ -60,7 +60,7 @@ def make_song(theme: str, language: str, seed: str, history: list[dict] | None =
     used_signatures = {item.get("signature") for item in history[-60:]}
     if identity in used_signatures:
         # Deterministic salt changes the character/concept selection without random output.
-        return make_song(theme, language, seed + "|novelty-retry", history[:-1] if history else [])
+        return make_song(theme, language, seed + "|novelty-retry|" + str(len(used_signatures)), history)
     en_base, hi_base, en_items, _, hi_items = THEMES[theme]
     if language == "en":
         title = f"{concept_title}: {characters[0].split(' the ')[0]}'s {en_base}"
