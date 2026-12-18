@@ -15,7 +15,11 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
 scene.render.engine="BLENDER_EEVEE_NEXT"
-\ntry:\n    scene.eevee.taa_render_samples=16\nexcept Exception:\n    pass
+
+try:
+    scene.eevee.taa_render_samples=16
+except Exception:
+    pass
 scene.render.resolution_x=width
 scene.render.resolution_y=height
 scene.render.resolution_percentage=100
@@ -105,6 +109,8 @@ for i,(x,y,z) in enumerate(positions):
         pivot=bpy.data.objects.new(names[i]+" arm pivot",None)
         scene.collection.objects.link(pivot)
         pivot.location=(x+side*body_scale[0]*.82,y,z)
+        pivot.parent=body
+        pivot.matrix_parent_inverse=body.matrix_world.inverted()
         arm=uv(names[i]+" waving arm",(pivot.location.x+side*.24,y,z-.12),
                (.20,.16,.38),body_mat)
         parent_keep(arm,pivot)
