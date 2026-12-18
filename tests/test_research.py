@@ -32,6 +32,10 @@ class FakeResponse:
         return self.payload
 
 
+def _empty_news(region):
+    return {"status": "unavailable", "items_found": 0, "items": [], "errors": []}
+
+
 class TrendResearchTests(unittest.TestCase):
     def test_duration_and_date_parsers(self):
         self.assertEqual(_duration_seconds("PT1H2M3S"), 3723)
@@ -49,7 +53,7 @@ class TrendResearchTests(unittest.TestCase):
         extractor = FakeExtractor()
         report = research_trends(
             None, "IN", "nursery rhymes kids songs", 7, {},
-            yt_client=extractor, trends_fetcher=lambda region: {"status": "ok", "items_found": 0,
+            yt_client=extractor, news_fetcher=_empty_news, trends_fetcher=lambda region: {"status": "ok", "items_found": 0,
             "relevant_items": 0, "items": [], "relevant_items_detail": []}, now=now
         )
         self.assertEqual(report["source"], "youtube-public-search")
@@ -77,7 +81,7 @@ class TrendResearchTests(unittest.TestCase):
                   "items": [{"title": "Cricket"}], "relevant_items_detail": []}
         report = research_trends(None, "IN", "", 7, {}, yt_client=type("Blocked", (), {
             "extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("bot check"))
-        })(), trends_fetcher=lambda region: trends)
+        })(), news_fetcher=_empty_news, trends_fetcher=lambda region: trends)
         self.assertEqual(report["source"], "google-trends-rss-context")
         self.assertEqual(report["confidence"], "none")
         self.assertIn("rotation only", report["theme_basis"])
@@ -90,7 +94,7 @@ class TrendResearchTests(unittest.TestCase):
                 return {"entries": [{"id": "unknown-date", "title": "Trending Nursery Rhyme",
                                      "duration": 90, "view_count": 999999, "upload_date": None}]}
         report = research_trends(None, "IN", "", 7, {},
-            yt_client=MissingDateExtractor(),
+            yt_client=MissingDateExtractor(), news_fetcher=_empty_news,
             trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0, "items": [], "relevant_items_detail": []},
             now=datetime(2026, 12, 19, tzinfo=timezone.utc))
         self.assertEqual(report["videos_analyzed"], 0)
@@ -98,7 +102,7 @@ class TrendResearchTests(unittest.TestCase):
 
     def test_all_sources_unavailable_is_explicit(self):
         report = research_trends(None, "IN", "", 7, {},
-            yt_client=type("Broken", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(),
+            yt_client=type("Broken", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(), news_fetcher=_empty_news,
             trends_fetcher=lambda region: (_ for _ in ()).throw(RuntimeError("RSS offline")))
         self.assertEqual(report["source"], "fallback-rotation")
         self.assertEqual(len(report["research_errors"]), 2)
