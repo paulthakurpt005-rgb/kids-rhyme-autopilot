@@ -1,48 +1,48 @@
-# Kids Rhyme Autopilot — 3D rebuild
+# Kids Rhyme Autopilot — rebuild workspace
 
-This branch is a development rebuild. The current tested capability is a basic procedural 3D animation pipeline. It is **not yet a finished nursery-rhyme production system**: vocals are synthesized speech rather than singing, music is a simple synthesized accompaniment, lyrics use templates, and character animation/scenes are basic.
+This is a development workspace, **not a finished or production-ready children's video system**. The current renderer is a technical prototype: primitive procedural characters, limited repeated motion, template lyrics, and eSpeak spoken narration over a basic synthesized tone pattern. It does not yet produce a proper nursery-rhyme song with sung vocals and a professional musical arrangement. Do not publish its output.
 
-## Nursery-rhyme trend research
+## Cost and privacy constraints
+- No paid APIs, subscriptions, trials, credit card, or cloud billing are part of the design.
+- Trend discovery uses the open-source `yt-dlp` package to query public YouTube search results. No Google Cloud project or YouTube Data API key is required.
+- Public search extraction can be blocked, rate-limited, or return incomplete metadata. The report must show an error/fallback rather than inventing trend evidence.
+- Trend research reads metadata only; it must not download or reuse other channels' videos, music, lyrics, thumbnails, or characters.
+- Production and public uploads remain disabled. `production_approved` is false and `publish_enabled` is false.
 
-When the optional GitHub Actions secret `YOUTUBE_API_KEY` is configured, `src/research.py` searches public YouTube video metadata using three focused queries:
-- Nursery rhymes and kids songs (English)
-- Preschool songs and nursery rhymes (English)
-- Hindi balgeet and children's songs (Hindi)
+## Trend research: current scope
+`src/research.py` searches English nursery-rhyme, preschool-song, and Hindi balgeet queries with yt-dlp. It collects whatever public metadata YouTube exposes (title, channel, upload date, duration, views, likes and comments), estimates views/day and engagement, classifies broad themes, and writes `output/trend_report.json`.
 
-It searches recent uploads within `project.trend_lookback_days` (currently 7 days), with India as the default region. It then fetches public video statistics and duration, filters out very short and unusually long results, and ranks the remaining videos using views per day plus a modest engagement signal (likes and comments relative to views). Titles and descriptions are grouped into the six supported creative themes: animals, space, weather, numbers, vehicles and nature.
+This is a **discovery prototype**, not the full competitive-intelligence agent. It does not yet reliably inspect thumbnails, measure audience retention, detect a channel's full catalogue, identify recommendation traffic, or predict virality. Search results are not a representative sample of all YouTube. Missing metadata must be treated as missing, not zero-quality evidence.
 
-The chosen theme and a research report are saved to `output/trend_report.json`. The report includes analyzed video titles/channels, published dates, duration, views, likes, comments, views per day, engagement rate, trend score, and theme-level aggregates. This is a lightweight signal from YouTube search results, **not** a complete market-research or virality prediction system. It does not download, copy, or reuse competitors' videos, lyrics, audio, or thumbnails.
+## Production readiness gates
+A technically valid MP4 is not necessarily a good children's song. A production candidate must eventually pass all of these independent gates:
+1. **Song/audio:** genuinely sung, intelligible English/Hindi vocals; original catchy melody; clear beat; child-friendly arrangement with multiple musical parts; no metallic spoken TTS masquerading as singing; balanced loudness and clean mix.
+2. **3D visuals:** original or properly licensed expressive characters; varied story-driven scenes; character interaction; facial expressions and mouth shapes synchronized to vocals; purposeful movement matching lyrics; no primitive-shape-only or repetitive-bounce output.
+3. **Creative quality:** original age-appropriate lyrics and story; memorable refrain; natural language; no copied lyrics, melodies, characters, or visual identity.
+4. **Technical quality:** correct aspect ratio, resolution, frame rate, audio/video sync, no black/frozen frames, clipping, missing audio, or corrupted output.
+5. **Child safety and policy:** age-appropriate themes, safe actions, no frightening or manipulative material, correct Made for Kids declaration where applicable, and human review before any first public release.
+6. **Channel packaging:** accurate searchable title/description, strong original thumbnail, language-specific metadata, coherent playlists, and no misleading claims or keyword stuffing.
 
-YouTube Data API search requests use quota. The three standard searches use approximately 300 quota units per production run, plus inexpensive video-detail lookups. If the API key is missing or the API request fails, the pipeline safely falls back to rotating themes; it does not pretend that live trend research occurred.
+The current technical gate does **not** establish musical, artistic, child-safety, or audience-retention quality.
 
-### Configure the trend search
-1. Open the GitHub repository **Settings → Secrets and variables → Actions**.
-2. Add a repository secret named `YOUTUBE_API_KEY` containing a YouTube Data API v3 key.
-3. Restrict the key to YouTube Data API v3 where possible. Do not put the key in source code or chat.
-4. Adjust `project.region`, `project.trend_query`, and `project.trend_lookback_days` in `config.yaml` if required.
+## Channel growth system to build
+- Separate English and Hindi content identities/playlists, with consistent naming and metadata.
+- Maintain a content experiment ledger: concept, hook, song structure, duration, thumbnail treatment, language, and measured result.
+- Compare like with like; use views together with impressions, click-through rate, average view duration, retention curves, returning viewers, and subscribers gained where YouTube Studio exposes them.
+- Avoid declaring a trend from one viral outlier. Compare multiple channels/videos, upload age, format, language, and repeated topic signals.
+- Generate original ideas from patterns and audience needs, never imitate a competitor's protected expression.
+- Use a small number of repeatable original characters and recognizable visual branding, while varying scenes and stories.
+- Build a review queue and reject weak candidates; do not automatically publish merely to meet a daily quota.
 
-## Current pipeline status
+## Current workflow
+GitHub Actions is manual preview-only. The preview is a **technical smoke test**, not a channel-ready sample. Publishing is disabled in both configuration and workflow. Daily automation must not be re-enabled until the music, animation, creative, analytics, and safety gates are implemented and validated.
 
-- Real Blender-generated 3D MP4 animation: basic characters, bouncing, waving and moving objects.
-- English/Hindi lyric generation: fixed templates with limited variation.
-- Audio: eSpeak-NG speech plus simple synthesized tones; not sung vocals.
-- FFmpeg assembly: combines the animation, audio and subtitles.
-- Technical quality gate: checks streams, duration, dimensions, frame rate and sampled frame changes.
-- Trend research: implemented as described above; live results require the API secret.
-- Daily production is paused. GitHub Actions is manual preview-only.
-- YouTube publishing is hard-disabled in the workflow. No public uploads are enabled.
-
-## Run tests locally
-
-With Python 3.11 and project dependencies installed:
-
+## Local tests
 ```bash
 pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
+Trend tests use a fake extractor and do not require credentials. A passing unit test does not prove that live YouTube search works; that needs a separate controlled Actions run.
 
-The trend-research tests use a fake YouTube client; they do not require an API key or consume quota.
-
-## Safety and copyright
-
-Use public metadata only for trend analysis. Do not copy other creators' lyrics, recordings, characters, thumbnails, or footage. Review all generated content before any future upload. Keep publishing disabled until the owner explicitly approves a later publishing setup. No virality, earnings, or uninterrupted free service is guaranteed.
+## Zero-cost constraints and honest limitations
+Open-source software can remove licence fees, but it does not remove compute requirements. High-quality singing synthesis and detailed 3D animation may exceed the CPU/RAM/time limits of free GitHub-hosted runners. Do not solve this by silently adding a paid API, trial, billing account, or lower-quality fallback. If a free model cannot run within available resources, stop and report the constraint.
