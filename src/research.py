@@ -428,6 +428,11 @@ def research_trends(
         for item_theme in item.get("themes", []):
             news_theme_counts[item_theme] += 1
     news_themes = [key for key, count in news_theme_counts.items() if count]
+    social_theme_counts = {key: 0 for key in KEYWORDS}
+    for item in social_context.get("reddit_public_discussions", []) + social_context.get("bluesky_public_posts", []):
+        for item_theme in item.get("themes", []):
+            social_theme_counts[item_theme] += 1
+    social_themes = [key for key, count in social_theme_counts.items() if count]
     if videos and trend_themes:
         theme = max(trend_themes, key=lambda key: (
             theme_stats[key]["trend_score"], theme_stats[key]["views_per_day"],
@@ -435,6 +440,11 @@ def research_trends(
         source = "youtube-public-search"
         confidence = "medium" if len(videos) >= 10 else "low"
         theme_basis = "recent YouTube video metadata with views and upload dates"
+    elif social_themes:
+        theme = max(social_themes, key=lambda key: social_theme_counts[key])
+        source = "public-social-context"
+        confidence = "low"
+        theme_basis = "public social posts/discussions only; engagement signals are not children's video views"
     elif news_themes:
         theme = max(news_themes, key=lambda key: news_theme_counts[key])
         source = "google-news-niche-context"
@@ -469,6 +479,7 @@ def research_trends(
         "bluesky_public_posts": social_context.get("bluesky_public_posts", []),
         "bing_news_context": social_context.get("bing_news", []),
         "news_theme_counts": news_theme_counts,
+        "social_theme_counts": social_theme_counts,
         "videos_analyzed": len(videos), "theme_stats": theme_stats,
         "format_stats": format_stats, "top_channels": top_channels[:10],
         "google_trends_context": google_trends.get("items", [])[:20],
