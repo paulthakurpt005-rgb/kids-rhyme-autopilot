@@ -12,7 +12,8 @@
 - Audio currently uses eSpeak spoken narration and a basic synthesized tone pattern. It is not a sung nursery-rhyme performance.
 - Lyrics are template-based and are not yet strong original song-writing.
 - Current technical quality checks inspect streams, duration, dimensions, frame rate and frame changes. They do not assess musicality, vocal quality, storytelling, child appeal, child safety, or retention.
-- The yt-dlp trend search is implemented with offline fake-extractor tests. Live YouTube extraction has not yet been confirmed and may be rate-limited or blocked.
+- The yt-dlp trend search groups sampled results by theme, competitor channel and short/long format. It has offline fake-extractor tests. Live YouTube extraction has not yet been confirmed and may be rate-limited or blocked.
+- Channel analytics parsing now includes watch time, average view duration/percentage, likes, comments, shares and subscriber changes; live collection still requires valid YouTube channel OAuth and has not been verified.
 - A prior 12-second smoke render proved only that Blender/FFmpeg can produce an animated MP4; it was not a quality approval.
 
 ## Immediate guardrails
