@@ -76,7 +76,6 @@ def _collect_videos(api_key: str, region: str, query: str, lookback_days: int, n
             part="snippet",
             q=search_term,
             type="video",
-            videoCategoryId="10",
             regionCode=region,
             relevanceLanguage=language,
             order="viewCount",
