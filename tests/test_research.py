@@ -1,7 +1,10 @@
 import unittest
 from datetime import datetime, timezone
 
-from src.research import _classify, _duration_seconds, _published_age_days, research_trends
+from src.research import (
+    _classify, _duration_seconds, _published_age_days,
+    research_trends, _fetch_google_trends,
+)
 
 
 class FakeExtractor:
@@ -11,20 +14,26 @@ class FakeExtractor:
     def extract_info(self, url, download=False):
         self.queries.append(url)
         return {"entries": [{
-            "id": "vid123",
-            "title": "Five Little Ducks Nursery Rhyme",
-            "channel": "Example Kids",
-            "upload_date": "20261217",
-            "duration": 130,
-            "view_count": 12000,
-            "like_count": 240,
-            "comment_count": 20,
-            "description": "A preschool counting song with cute ducks.",
+            "id": "vid123", "title": "Five Little Ducks Nursery Rhyme",
+            "channel": "Example Kids", "upload_date": "20261217",
+            "duration": 130, "view_count": 12000, "like_count": 240,
+            "comment_count": 20, "description": "A preschool counting song with cute ducks.",
         }]}
 
 
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def read(self):
+        return self.payload
+
+
 class TrendResearchTests(unittest.TestCase):
-    def test_duration_parser(self):
+    def test_duration_and_date_parsers(self):
         self.assertEqual(_duration_seconds("PT1H2M3S"), 3723)
         self.assertEqual(_duration_seconds("PT2M10S"), 130)
         self.assertEqual(_duration_seconds(130), 130)
@@ -35,12 +44,13 @@ class TrendResearchTests(unittest.TestCase):
         self.assertIn("animals", _classify("Five little ducks at the farm"))
         self.assertIn("numbers", _classify("counting five little ducks"))
 
-    def test_public_search_metadata_drives_trend_selection(self):
+    def test_youtube_metadata_drives_theme_selection(self):
         now = datetime(2026, 12, 19, tzinfo=timezone.utc)
         extractor = FakeExtractor()
         report = research_trends(
             None, "IN", "nursery rhymes kids songs", 7, {},
-            yt_client=extractor, now=now
+            yt_client=extractor, trends_fetcher=lambda region: {"status": "ok", "items_found": 0,
+            "relevant_items": 0, "items": [], "relevant_items_detail": []}, now=now
         )
         self.assertEqual(report["source"], "youtube-public-search")
         self.assertEqual(report["videos_analyzed"], 1)
@@ -51,36 +61,47 @@ class TrendResearchTests(unittest.TestCase):
         self.assertIn(report["theme"], ("animals", "numbers"))
         self.assertEqual(len(extractor.queries), 5)
 
+    def test_google_rss_parses_context_without_claiming_niche_trend(self):
+        payload = b"""<?xml version="1.0"?><rss><channel><item>
+        <title>Popular cricket match</title><pubDate>Fri, 19 Dec 2026 00:00:00 GMT</pubDate>
+        <ht:approx_traffic xmlns:ht="https://trends.google.com/trending/rss">200K+</ht:approx_traffic>
+        </item><item><title>Nursery rhymes for kids</title></item></channel></rss>"""
+        feed = _fetch_google_trends("IN", opener=lambda request, timeout: FakeResponse(payload))
+        self.assertEqual(feed["items_found"], 2)
+        self.assertEqual(feed["relevant_items"], 1)
+        self.assertEqual(feed["items"][0]["approx_traffic"], "200K+")
+        self.assertTrue(feed["relevant_items_detail"][0]["nursery_relevant"])
+
+    def test_google_context_alone_does_not_select_fake_theme_trend(self):
+        trends = {"status": "ok", "items_found": 3, "relevant_items": 0,
+                  "items": [{"title": "Cricket"}], "relevant_items_detail": []}
+        report = research_trends(None, "IN", "", 7, {}, yt_client=type("Blocked", (), {
+            "extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("bot check"))
+        })(), trends_fetcher=lambda region: trends)
+        self.assertEqual(report["source"], "google-trends-rss-context")
+        self.assertEqual(report["confidence"], "none")
+        self.assertIn("rotation only", report["theme_basis"])
+        self.assertEqual(report["videos_analyzed"], 0)
+        self.assertIn("bot check", report["source_coverage"]["youtube_public_search"]["error"])
+
     def test_missing_upload_date_is_not_misclassified_as_fresh(self):
         class MissingDateExtractor:
             def extract_info(self, url, download=False):
-                return {"entries": [{
-                    "id": "unknown-date",
-                    "title": "Trending Nursery Rhyme",
-                    "duration": 90,
-                    "view_count": 999999,
-                    "upload_date": None,
-                }]}
-
-        report = research_trends(
-            None, "IN", "nursery rhymes kids songs", 7, {},
+                return {"entries": [{"id": "unknown-date", "title": "Trending Nursery Rhyme",
+                                     "duration": 90, "view_count": 999999, "upload_date": None}]}
+        report = research_trends(None, "IN", "", 7, {},
             yt_client=MissingDateExtractor(),
-            now=datetime(2026, 12, 19, tzinfo=timezone.utc),
-        )
+            trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0, "items": [], "relevant_items_detail": []},
+            now=datetime(2026, 12, 19, tzinfo=timezone.utc))
         self.assertEqual(report["videos_analyzed"], 0)
         self.assertEqual(report["source"], "fallback-rotation")
 
-    def test_search_failure_uses_safe_fallback(self):
-        class BrokenExtractor:
-            def extract_info(self, *args, **kwargs):
-                raise RuntimeError("blocked")
-
-        report = research_trends(None, "IN", "nursery rhymes kids songs", 7, {},
-                                 yt_client=BrokenExtractor())
+    def test_all_sources_unavailable_is_explicit(self):
+        report = research_trends(None, "IN", "", 7, {},
+            yt_client=type("Broken", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(),
+            trends_fetcher=lambda region: (_ for _ in ()).throw(RuntimeError("RSS offline")))
         self.assertEqual(report["source"], "fallback-rotation")
-        self.assertEqual(report["theme"], "animals")
-        self.assertEqual(report["videos_analyzed"], 0)
-        self.assertIn("blocked", report["research_error"])
+        self.assertEqual(len(report["research_errors"]), 2)
 
 
 if __name__ == "__main__":
