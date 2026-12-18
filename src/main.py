@@ -76,7 +76,7 @@ def main():
     for lang in (["en"] if args.smoke_test else cfg.get("languages",["en","hi"])):
         for fmt in (["short"] if args.smoke_test else cfg.get("formats",["long","short"])):
             creative_seed = datetime.now(timezone.utc).date().isoformat() + "|" + lang + "|" + fmt + "|" + str(len(history)) + "|" + theme
-            song = make_song(theme, lang, creative_seed, history)
+            song = make_song(theme, lang, creative_seed, history, fmt=fmt, trend_report=trends)
             seconds=12 if args.smoke_test else int(cfg["long_duration_seconds"] if fmt=="long" else cfg["short_duration_seconds"])
             width,height=(int(cfg["width"]),int(cfg["height"])) if fmt=="long" else (720,1280)
             fps=int(cfg.get("fps",12))
