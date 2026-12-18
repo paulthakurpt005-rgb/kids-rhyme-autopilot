@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Run a technical 12-second 3D renderer diagnostic only; not a finished kids song'
+        description: 'Run unit tests and public trend research only; no video render or upload'
         required: true
         type: boolean
         default: true
@@ -30,10 +30,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install system tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core libass9 libegl1 blender
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -43,18 +39,13 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Verify renderer and voice tools
-        run: |
-          ffmpeg -version | head -n 1
-          espeak-ng --voices | head -n 8
-          blender --version | head -n 1
-      - name: Generate preview candidates
-        run: python -m src.main --dry-run --smoke-test
+      - name: Run public trend research (no video generation)
+        run: python -m src.main --research-only
       - name: Upload preview artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kids-rhyme-preview-${{ github.run_number }}
-          path: output/
+          name: kids-rhyme-research-report-${{ github.run_number }}
+          path: output/trend_report.json
           if-no-files-found: warn
           retention-days: 7
