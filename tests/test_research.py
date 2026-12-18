@@ -104,5 +104,38 @@ class TrendResearchTests(unittest.TestCase):
         self.assertEqual(len(report["research_errors"]), 2)
 
 
+    def test_youtube_bot_challenge_stops_remaining_queries(self):
+        class Challenged:
+            def __init__(self): self.calls = 0
+            def extract_info(self, url, download=False):
+                self.calls += 1
+                raise RuntimeError("Sign in to confirm you're not a bot")
+        client = Challenged()
+        report = research_trends(
+            None, "IN", "", 7, {}, yt_client=client,
+            trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0,
+                "items": [], "relevant_items_detail": []},
+            news_fetcher=lambda region: {"status": "unavailable", "items_found": 0,
+                "items": [], "errors": []})
+        self.assertEqual(client.calls, 1)
+        self.assertTrue(any("circuit breaker" in e for e in report["research_errors"]))
+
+    def test_google_news_context_is_not_reported_as_youtube_performance(self):
+        news = {"status": "ok", "items_found": 1, "errors": [], "items": [{
+            "title": "New nursery rhymes for kids released",
+            "themes": ["animals"], "evidence_type": "news_coverage_not_video_performance"}]}
+        report = research_trends(
+            None, "IN", "", 7, {},
+            yt_client=type("Blocked", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(),
+            trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0,
+                "items": [], "relevant_items_detail": []},
+            news_fetcher=lambda region: news)
+        self.assertEqual(report["source"], "google-news-niche-context")
+        self.assertEqual(report["confidence"], "low")
+        self.assertIn("not YouTube view velocity", report["theme_basis"])
+        self.assertEqual(report["source_coverage"]["google_news_niche_rss"]["evidence_type"],
+                         "news coverage, not video performance")
+
+
 if __name__ == "__main__":
     unittest.main()
