@@ -5,7 +5,8 @@ This is a development workspace, **not a finished or production-ready children's
 ## Cost and privacy constraints
 - No paid APIs, subscriptions, trials, credit card, or cloud billing are part of the design.
 - Trend research combines optional public YouTube metadata search with Google's public Trending Now RSS feed for the configured country. Neither requires a Google Cloud project, YouTube Data API key, cookies, or payment details.
-- YouTube's anti-bot challenge may block automated public search. We do not bypass it with login cookies, proxy rotation, or account credentials.
+- Niche discovery also queries Google's public News RSS in English and Hindi. This is editorial/news coverage context only; it is never treated as YouTube views, viral-video velocity, or proof of audience demand.
+- YouTube's anti-bot challenge may block automated public search. A circuit breaker now stops the remaining keyword requests as soon as a bot challenge or rate limit is detected, instead of repeatedly probing from the same runner IP. We do not bypass it with login cookies, proxy rotation, or account credentials.
 - Google Trends RSS reports general Google Search trends, not YouTube view counts. Generic topics are context only; they are never presented as nursery-rhyme trends unless their titles/headlines explicitly match children's-content terms.
 - Production and public uploads remain disabled. `production_approved` is false and `publish_enabled` is false.
 
