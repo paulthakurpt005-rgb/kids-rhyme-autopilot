@@ -56,7 +56,19 @@ def validate_video(path: Path, expected_seconds: int, *, visual_style: str,
             f"QUALITY REJECTED: insufficient visible frame changes ({unique} unique samples; need {required})."
         )
     return {
-        "passed":True,"visual_style":visual_style,
+        "passed": True,
+        "scope": "technical-only",
+        "production_ready": False,
+        "not_assessed": [
+            "sung-vocal-quality",
+            "musical-arrangement",
+            "lyric-originality-and-age-fit",
+            "character-and-scene-quality",
+            "lip-sync",
+            "child-safety",
+            "thumbnail-and-channel-packaging",
+        ],
+        "visual_style": visual_style,
         "size_bytes":int(data.get("format",{}).get("size",path.stat().st_size)),
         "duration_seconds":round(duration,2),"audio_duration_seconds":round(audio_duration,2),
         "width":expected_width,"height":expected_height,"fps":round(fps,2),
