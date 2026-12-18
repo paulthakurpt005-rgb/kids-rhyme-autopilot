@@ -45,6 +45,8 @@ class TrendResearchTests(unittest.TestCase):
         self.assertEqual(report["source"], "youtube-public-search")
         self.assertEqual(report["videos_analyzed"], 1)
         self.assertEqual(report["top_videos"][0]["views"], 12000)
+        self.assertEqual(report["top_channels"][0]["channel"], "Example Kids")
+        self.assertEqual(report["format_stats"]["long"]["videos"], 1)
         self.assertIn("animals", report["top_videos"][0]["themes"])
         self.assertIn(report["theme"], ("animals", "numbers"))
         self.assertEqual(len(extractor.queries), 3)
