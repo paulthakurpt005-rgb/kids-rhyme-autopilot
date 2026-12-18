@@ -48,11 +48,21 @@ def main():
             folder=outroot/name; folder.mkdir(parents=True,exist_ok=True)
             scene_video=folder/"scene.mp4"
             script=ROOT/"src/blender_scene.py"
-            subprocess.run(
+            blender_run = subprocess.run(
                 ["blender","-b","--python",str(script),"--",str(scene_video),theme,song["title"],
                  str(width),str(height),str(fps),str(seconds)],
-                check=True,timeout=3300,capture_output=True,text=True
+                check=False,timeout=3300,capture_output=True,text=True
             )
+            if blender_run.returncode != 0:
+                raise RuntimeError(
+                    "Blender 3D render failed.\\nSTDOUT:\\n" + blender_run.stdout[-12000:] +
+                    "\\nSTDERR:\\n" + blender_run.stderr[-12000:]
+                )
+            if not scene_video.exists() or scene_video.stat().st_size < 50000:
+                raise RuntimeError(
+                    "Blender exited but expected MP4 is missing or too small: " + str(scene_video) +
+                    ". Files in output folder: " + str([p.name for p in folder.iterdir()])
+                )
             thumb=folder/"thumbnail.jpg"
             subprocess.run(
                 ["ffmpeg","-y","-hide_banner","-loglevel","error","-ss",str(min(2.0,seconds/4)),
