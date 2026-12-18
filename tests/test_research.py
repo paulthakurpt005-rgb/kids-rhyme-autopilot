@@ -49,7 +49,7 @@ class TrendResearchTests(unittest.TestCase):
         self.assertEqual(report["format_stats"]["long"]["videos"], 1)
         self.assertIn("animals", report["top_videos"][0]["themes"])
         self.assertIn(report["theme"], ("animals", "numbers"))
-        self.assertEqual(len(extractor.queries), 3)
+        self.assertEqual(len(extractor.queries), 5)
 
     def test_missing_upload_date_is_not_misclassified_as_fresh(self):
         class MissingDateExtractor:
