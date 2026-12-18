@@ -167,11 +167,7 @@ for loc,power,size in [((-7,-10,12),1900,8),((7,2,8),1200,7)]:
     light.data.size=size
     look_at(light,(0,0,2.5))
 
-# Smooth motion between keyframes and render the complete animation, not a still.
-for obj in scene.objects:
-    if obj.animation_data and obj.animation_data.action:
-        for curve in obj.animation_data.action.fcurves:
-            for key in curve.keyframe_points:
-                key.interpolation="BEZIER"
+# Blender's default keyframe interpolation is smooth Bezier.
+# Render the complete frame range as an H.264 MP4, never a still.
 scene.frame_set(1)
 bpy.ops.render.render(animation=True)
