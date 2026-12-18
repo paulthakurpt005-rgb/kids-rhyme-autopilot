@@ -12,7 +12,7 @@ This is a development workspace, **not a finished or production-ready children's
 ## Trend research: current scope
 `src/research.py` searches English nursery-rhyme, preschool-song, and Hindi balgeet queries with yt-dlp. It collects whatever public metadata YouTube exposes (title, channel, upload date, duration, views, likes and comments), estimates views/day and engagement, classifies broad themes, and writes `output/trend_report.json`.
 
-This is a **discovery prototype**, not the full competitive-intelligence agent. It does not yet reliably inspect thumbnails, measure audience retention, detect a channel's full catalogue, identify recommendation traffic, or predict virality. Search results are not a representative sample of all YouTube. Missing metadata must be treated as missing, not zero-quality evidence.
+This is a **discovery prototype**. It now groups sampled results by channel and by short/long format, but it does not yet inspect thumbnail imagery, measure competitors' audience retention, discover a channel's full catalogue, identify recommendation traffic, or predict virality. Search results are not a representative sample of all YouTube. Missing metadata must be treated as missing, not zero-quality evidence.
 
 ## Production readiness gates
 A technically valid MP4 is not necessarily a good children's song. A production candidate must eventually pass all of these independent gates:
@@ -23,7 +23,7 @@ A technically valid MP4 is not necessarily a good children's song. A production 
 5. **Child safety and policy:** age-appropriate themes, safe actions, no frightening or manipulative material, correct Made for Kids declaration where applicable, and human review before any first public release.
 6. **Channel packaging:** accurate searchable title/description, strong original thumbnail, language-specific metadata, coherent playlists, and no misleading claims or keyword stuffing.
 
-The current technical gate does **not** establish musical, artistic, child-safety, or audience-retention quality.
+The current technical gate does **not** establish musical, artistic, child-safety, or audience-retention quality. Channel analytics code now parses YouTube Analytics reports by returned column headers and includes watch time, average view duration/percentage, likes, comments, shares and subscriber changes; live collection still requires valid channel OAuth access.
 
 ## Channel growth system to build
 - Separate English and Hindi content identities/playlists, with consistent naming and metadata.
