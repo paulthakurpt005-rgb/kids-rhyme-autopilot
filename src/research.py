@@ -31,6 +31,12 @@ NURSERY_TERMS = (
 MIN_DURATION_SECONDS = 20
 MAX_DURATION_SECONDS = 600
 GOOGLE_TRENDS_RSS = "https://trends.google.com/trending/rss?geo={region}"
+GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q={query}&hl={language}&gl={region}&ceid={region}:{language}"
+NEWS_QUERIES = (
+    ("nursery rhymes kids songs", "en-IN"),
+    ("preschool songs 3D animation", "en-IN"),
+    ("हिंदी बालगीत बच्चों के गाने", "hi-IN"),
+)
 
 
 def _duration_seconds(value) -> int:
@@ -129,6 +135,49 @@ def _fetch_google_trends(region: str = "IN", opener=None) -> dict:
     }
 
 
+
+def _fetch_google_news(region: str = "IN", opener=None) -> dict:
+    """Fetch niche-specific Google News RSS context; not YouTube performance data."""
+    opener = opener or urllib.request.urlopen
+    entries, errors = [], []
+    for search_term, language in NEWS_QUERIES:
+        lang = language.split("-")[0]
+        url = GOOGLE_NEWS_RSS.format(
+            query=urllib.parse.quote(search_term), language=language,
+            region=re.sub(r"[^A-Z]", "", region.upper())[:2] or "IN"
+        )
+        try:
+            request = urllib.request.Request(
+                url, headers={"User-Agent": "KidsRhymeTrendResearch/1.0 (+https://github.com/)"}
+            )
+            with opener(request, timeout=15) as response:
+                root = ET.fromstring(response.read())
+            for item in root.iter():
+                if _local_name(item.tag) != "item":
+                    continue
+                title = _child_text(item, "title")
+                if not title:
+                    continue
+                matched = [term for term in NURSERY_TERMS if term.casefold() in title.casefold()]
+                if not matched:
+                    continue
+                link = _child_text(item, "link")
+                entries.append({
+                    "title": title, "source": _child_text(item, "source"),
+                    "published_at": _child_text(item, "pubDate"), "url": link,
+                    "query": search_term, "language": lang, "matched_terms": matched,
+                    "themes": _classify(title),
+                    "evidence_type": "news_coverage_not_video_performance",
+                })
+        except Exception as exc:
+            errors.append(f"{search_term}: {type(exc).__name__}: {exc}")
+    unique = {item["url"] or item["title"]: item for item in entries}
+    items = list(unique.values())
+    return {"status": "ok" if items or not errors else "unavailable",
+            "queries": [q for q, _ in NEWS_QUERIES], "items_found": len(items),
+            "items": items[:20], "errors": errors}
+
+
 def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=None) -> list[dict]:
     """Search public YouTube results via yt-dlp; metadata only, no downloads."""
     if extractor is None:
@@ -150,6 +199,13 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
             result = extractor.extract_info(f"ytsearch15:{search_term}", download=False)
         except Exception as exc:
             errors.append(f"{search_term}: {type(exc).__name__}: {exc}")
+            lowered = str(exc).casefold()
+            if any(token in lowered for token in (
+                "not a bot", "confirm you're not", "sign in to confirm",
+                "http error 429", "too many requests", "captcha", "bot check",
+            )):
+                errors.append("YouTube circuit breaker: stopped remaining searches after anti-bot/rate-limit response.")
+                break
             continue
         for item in (result or {}).get("entries", []) or []:
             if not item:
@@ -219,6 +275,8 @@ def research_trends(
             "relevant_items": 0, "items": [], "relevant_items_detail": [],
         }
         google_error = f"{type(exc).__name__}: {exc}"
+    google_news = _fetch_google_news(region)
+    news_errors = google_news.get("errors", [])
 
     theme_stats = {
         theme: {"videos": 0, "views": 0, "views_per_day": 0.0,
@@ -267,22 +325,32 @@ def research_trends(
               if key in KEYWORDS and int(value.get("videos", 0)) > 0}
     cursor = int(state.get("theme_cursor", 0))
     trend_themes = [key for key, value in theme_stats.items() if value["videos"]]
+    news_theme_counts = {key: 0 for key in KEYWORDS}
+    for item in google_news.get("items", []):
+        for item_theme in item.get("themes", []):
+            news_theme_counts[item_theme] += 1
+    news_themes = [key for key, count in news_theme_counts.items() if count]
     if videos and trend_themes:
         theme = max(trend_themes, key=lambda key: (
             theme_stats[key]["trend_score"], theme_stats[key]["views_per_day"],
             theme_stats[key]["videos"], proven.get(key, 0)))
         source = "youtube-public-search"
         confidence = "medium" if len(videos) >= 10 else "low"
-        theme_basis = "recent YouTube video metadata"
+        theme_basis = "recent YouTube video metadata with views and upload dates"
+    elif news_themes:
+        theme = max(news_themes, key=lambda key: news_theme_counts[key])
+        source = "google-news-niche-context"
+        confidence = "low"
+        theme_basis = "recent niche-related news coverage only; not YouTube view velocity"
     else:
         theme = list(KEYWORDS)[cursor % len(KEYWORDS)]
         source = "google-trends-rss-context" if google_trends.get("status") == "ok" else "fallback-rotation"
         confidence = "none"
-        theme_basis = "rotation only; no nursery-rhyme trend evidence"
+        theme_basis = "rotation only; no nursery-rhyme video trend evidence"
     state["theme_cursor"] = cursor + 1
 
     google_relevant = google_trends.get("relevant_items_detail", [])
-    report_errors = [item for item in (youtube_error, google_error) if item]
+    report_errors = [item for item in (youtube_error, google_error) if item] + news_errors
     return {
         "theme": theme, "theme_basis": theme_basis, "source": source,
         "confidence": confidence, "region": region, "lookback_days": lookback_days,
@@ -292,7 +360,11 @@ def research_trends(
             "youtube_public_search": {"status": "ok" if videos else "blocked_or_no_results", "videos": len(videos), "error": youtube_error},
             "google_trends_rss": {"status": google_trends.get("status"), "items": google_trends.get("items_found", 0),
                                   "nursery_relevant_items": len(google_relevant), "error": google_error},
+            "google_news_niche_rss": {"status": google_news.get("status"), "items": google_news.get("items_found", 0),
+                                      "evidence_type": "news coverage, not video performance"},
         },
+        "google_news_niche_context": google_news.get("items", [])[:20],
+        "news_theme_counts": news_theme_counts,
         "videos_analyzed": len(videos), "theme_stats": theme_stats,
         "format_stats": format_stats, "top_channels": top_channels[:10],
         "google_trends_context": google_trends.get("items", [])[:20],
