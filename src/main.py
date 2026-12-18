@@ -67,7 +67,7 @@ def main():
             make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)))
             video=folder/"video.mp4"
             render_video(art,audio,song["lines"]+song["chorus"],video,seconds,width,height,fps)
-            quality=validate_video(video,seconds)
+            quality=validate_video(video,seconds,visual_style=style_used,expected_width=width,expected_height=height)
             metadata={"title":f"{song['title']} | Kids Nursery Rhyme | {lang.upper()}","description":song["description"]+"\n\nOriginal lyrics and original synthesized accompaniment. Created for preschool sing-along learning.\n#nurseryrhymes #kidssongs #preschool",
                        "theme":theme,"language":lang,"format":fmt,"visual_style":style_used,"duration_seconds":seconds,"quality_check":quality,
                        "video":str(video.relative_to(ROOT)),"thumbnail":str(thumb.relative_to(ROOT)),"trend_source":trends["source"]}
