@@ -34,6 +34,9 @@ The current technical gate does **not** establish musical, artistic, child-safet
 - Use a small number of repeatable original characters and recognizable visual branding, while varying scenes and stories.
 - Build a review queue and reject weak candidates; do not automatically publish merely to meet a daily quota.
 
+## Singing-model feasibility
+See [AUDIO_MODEL_FEASIBILITY.md](AUDIO_MODEL_FEASIBILITY.md) for the candidates reviewed and why none has yet been approved for both English and Hindi commercial use on the available free compute.
+
 ## Current workflow
 GitHub Actions is manual preview-only. The preview is a **technical smoke test**, not a channel-ready sample. Publishing is disabled in both configuration and workflow. Daily automation must not be re-enabled until the music, animation, creative, analytics, and safety gates are implemented and validated.
 
