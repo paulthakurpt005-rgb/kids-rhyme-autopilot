@@ -1,69 +1,23 @@
 name: Kids Rhyme Autopilot
 
+# Safety pause: the legacy renderer is not approved for production.
+# Keep scheduled production and publishing disabled until the 3D rebuild passes review.
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Render previews only; do not upload'
+        description: 'Legacy preview only; publishing is disabled'
         required: true
         type: boolean
         default: true
-  schedule:
-    - cron: '30 1 * * *' # 07:00 Asia/Kolkata (UTC+5:30)
 
 permissions:
-  contents: write
-
-concurrency:
-  group: kids-rhyme-daily
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  produce:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 350
-    env:
-      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-      ENABLE_PUBLISH: ${{ vars.ENABLE_PUBLISH || 'false' }}
-      FORCE_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
-      PYTHONUNBUFFERED: '1'
+  paused:
+    if: ${{ inputs.dry_run }}
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install system tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core libass9 blender
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: pip
-      - name: Install Python dependencies
-        run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Verify renderer and voice tools
-        run: |
-          ffmpeg -version | head -n 1
-          espeak-ng --voices | head -n 8
-          blender --version | head -n 1
-      - name: Generate bilingual videos
-        run: python -m src.main ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
-      - name: Save rotation state
-        if: always()
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add state/state.json
-          git diff --cached --quiet || git commit -m 'Update automation state [skip ci]'
-          git push
-      - name: Upload generated previews and report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kids-rhyme-output-${{ github.run_number }}
-          path: output/
-          if-no-files-found: warn
-          retention-days: 14
+      - name: Explain production pause
+        run: echo "Production is paused. Use the rebuild branch for 3D animation tests. No uploads are permitted."
