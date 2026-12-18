@@ -23,3 +23,12 @@ A candidate is rejected unless its declared visual mode is exactly `3d-animated`
 4. Add automated motion/audio/visual inspection and tests.
 5. Run bilingual long/Short preview tests and manually inspect quality.
 6. Keep public publishing disabled until the owner approves the results.
+
+
+## Animation implementation in progress
+- Blender now builds a 3D stage with four mascot characters, faces, ears, waving arms, body bounce/sway keyframes, and moving floating objects.
+- Blender renders a real MP4 animation; FFmpeg then adds the soundtrack and timed lyrics.
+- The pipeline has no 2D fallback.
+- A smoke-test mode renders one 12-second English Short. GitHub Actions is configured to run this test on rebuild-branch commits, with uploads hard-disabled.
+- The frame-motion gate samples the finished video and rejects insufficient frame changes.
+- The smoke test has not yet been confirmed successful; inspect its Actions result before expanding to all four daily outputs.
