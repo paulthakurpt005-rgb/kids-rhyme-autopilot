@@ -46,6 +46,12 @@ REDDIT_QUERIES = (
 BING_NEWS_RSS = "https://www.bing.com/news/search?q={query}&format=rss"
 BLUESKY_SEARCH = "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={query}&limit=20&sort=latest"
 BLUESKY_QUERIES = ("nursery rhymes kids songs", "Hindi balgeet")
+BING_WEB_RSS = "https://www.bing.com/search?q={query}&format=rss"
+INDEXED_PLATFORM_QUERIES = (
+    "site:youtube.com/@ nursery rhymes kids songs",
+    "site:tiktok.com nursery rhymes kids songs",
+    "site:instagram.com/reel kids songs nursery rhymes",
+)
 
 
 def _duration_seconds(value) -> int:
@@ -221,6 +227,28 @@ def _fetch_social_and_news_context(region: str = "IN", opener=None) -> dict:
                 })
         except Exception as exc:
             errors.append(f"{bucket} [{query}]: {type(exc).__name__}: {exc}")
+    indexed_pages = []
+    for query in INDEXED_PLATFORM_QUERIES:
+        try:
+            url = BING_WEB_RSS.format(query=urllib.parse.quote(query))
+            request = urllib.request.Request(url, headers={"User-Agent": "KidsRhymeTrendResearch/1.0"})
+            with opener(request, timeout=8) as response:
+                root = ET.fromstring(response.read())
+            for item in root.iter():
+                if _local_name(item.tag) != "item":
+                    continue
+                title = _child_text(item, "title")
+                link = _child_text(item, "link")
+                if title and link:
+                    indexed_pages.append({
+                        "title": title[:300], "url": link,
+                        "description": _child_text(item, "description")[:500],
+                        "query": query, "themes": _classify(title + " " + _child_text(item, "description")),
+                        "evidence_type": "search_index_discovery_not_platform_analytics",
+                    })
+        except Exception as exc:
+            errors.append(f"indexed platform search [{query}]: {type(exc).__name__}: {exc}")
+    indexed_pages = list({item["url"]: item for item in indexed_pages}.values())[:30]
     bluesky_posts = []
     for query in BLUESKY_QUERIES:
         try:
@@ -255,6 +283,7 @@ def _fetch_social_and_news_context(region: str = "IN", opener=None) -> dict:
         "reddit_public_discussions": results["reddit_public_discussions"],
         "bing_news": results["bing_news"],
         "bluesky_public_posts": bluesky_posts,
+        "indexed_public_pages": indexed_pages,
         "source_coverage": {
             "reddit_public_discussions": {"status": "ok" if results["reddit_public_discussions"] else "unavailable",
                                           "items": len(results["reddit_public_discussions"]),
@@ -264,6 +293,9 @@ def _fetch_social_and_news_context(region: str = "IN", opener=None) -> dict:
             "bluesky_public_search": {"status": "ok" if bluesky_posts else "unavailable",
                                       "items": len(bluesky_posts),
                                       "evidence_type": "public post engagement, not YouTube video views"},
+            "indexed_platform_pages": {"status": "ok" if indexed_pages else "unavailable",
+                                       "items": len(indexed_pages),
+                                       "evidence_type": "search-index discovery, not platform analytics"},
         },
         "errors": errors,
     }
@@ -473,6 +505,7 @@ def research_trends(
         "google_news_niche_context": google_news.get("items", [])[:20],
         "public_social_discussions": social_context.get("reddit_public_discussions", []),
         "bluesky_public_posts": social_context.get("bluesky_public_posts", []),
+        "indexed_platform_pages": social_context.get("indexed_public_pages", []),
         "bing_news_context": social_context.get("bing_news", []),
         "news_theme_counts": news_theme_counts,
         "social_theme_counts": social_theme_counts,
