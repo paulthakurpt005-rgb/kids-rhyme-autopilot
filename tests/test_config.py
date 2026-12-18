@@ -12,6 +12,7 @@ class ProductionConfigTests(unittest.TestCase):
         self.assertEqual(project["visual_style"], "3d-animated")
         self.assertFalse(project["publish_enabled"])
         self.assertFalse(project["production_approved"])
+        self.assertFalse(project["analytics_enabled"])
         self.assertTrue(project["require_sung_vocals"])
 
 
