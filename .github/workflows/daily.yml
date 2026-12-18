@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Preview only (publishing is disabled)'
+        description: 'Run one 12-second English 3D smoke test (publishing is disabled)'
         required: true
         type: boolean
         default: true
@@ -22,7 +22,7 @@ jobs:
   produce:
     if: ${{ inputs.dry_run }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 60
     env:
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       ENABLE_PUBLISH: 'false'
@@ -48,7 +48,7 @@ jobs:
           espeak-ng --voices | head -n 8
           blender --version | head -n 1
       - name: Generate preview candidates
-        run: python -m src.main --dry-run
+        run: python -m src.main --dry-run --smoke-test
       - name: Upload preview artifacts
         if: always()
         uses: actions/upload-artifact@v4
