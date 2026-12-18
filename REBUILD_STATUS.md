@@ -12,7 +12,7 @@
 - A second no-key source reads Google's public Trending Now RSS for India. This gives broad Google Search trends, not YouTube video statistics or nursery-rhyme-specific demand by default.
 - RSS items are explicitly classified for nursery-rhyme relevance. General trending topics are context only and must not be used to claim that a nursery-rhyme theme is trending.
 - If YouTube is blocked and Google RSS has no relevant children's-content terms, the chosen theme is labelled as rotation, confidence is none, and source coverage/errors are included in the report.
-- The report never labels a fallback theme as a trend.
+- The report never labels a fallback theme as a trend. Routine research diagnostics record source failures without treating an external outage as a unit-test/code failure; strict `--require-live-research` remains an opt-in gate only.
 
 ## Verified capability vs prototype
 - Blender creates a real animated MP4, but current characters are primitive procedural mascots with simple repeated bounce/wave motion.
