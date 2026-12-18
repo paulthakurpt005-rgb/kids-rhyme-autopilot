@@ -24,7 +24,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       ENABLE_PUBLISH: 'false'
       FORCE_DRY_RUN: 'true'
       PYTHONUNBUFFERED: '1'
