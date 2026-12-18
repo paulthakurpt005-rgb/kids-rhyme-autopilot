@@ -28,14 +28,27 @@ def main():
     cfg=yaml.safe_load((ROOT/"config.yaml").read_text(encoding="utf-8"))["project"]
     outroot=ROOT/cfg.get("output_dir","output"); outroot.mkdir(exist_ok=True)
     state_path=ROOT/"state/state.json"; state=load_state(state_path)
-    trends=research_trends(os.getenv("YOUTUBE_API_KEY"),cfg.get("region","IN"),cfg.get("trend_query","nursery rhymes"),int(cfg.get("trend_lookback_days",7)),state)
+    trends=research_trends(None,cfg.get("region","IN"),cfg.get("trend_query","nursery rhymes"),int(cfg.get("trend_lookback_days",7)),state)
     theme=args.force_theme or trends["theme"]
     style="3d"
     style_used="3d-animated"
     if not shutil.which("blender"):
         raise RuntimeError("Blender is required. 2D fallback is disabled; no video will be produced.")
     print(f"Selected theme={theme}; research={trends['source']}; visual style=3d-animated")
-    total=0; publish= os.getenv("ENABLE_PUBLISH","false").lower()=="true" and not args.dry_run and os.getenv("FORCE_DRY_RUN","false").lower()!="true"
+    total=0
+    # Environment variables alone must never enable uploads.
+    publish = (
+        os.getenv("ENABLE_PUBLISH", "false").lower() == "true"
+        and not args.dry_run
+        and os.getenv("FORCE_DRY_RUN", "false").lower() != "true"
+        and bool(cfg.get("publish_enabled", False))
+        and bool(cfg.get("production_approved", False))
+    )
+    if not args.smoke_test and cfg.get("require_sung_vocals", True):
+        raise RuntimeError(
+            "PRODUCTION BLOCKED: current audio is spoken eSpeak, not sung vocals. "
+            "Only --smoke-test is permitted until genuine singing, music, and creative-quality gates exist."
+        )
     if publish and not os.getenv("YOUTUBE_REFRESH_TOKEN"):
         raise RuntimeError("Publishing requested but YouTube OAuth secrets are missing. Disable ENABLE_PUBLISH.")
     for lang in (["en"] if args.smoke_test else cfg.get("languages",["en","hi"])):
