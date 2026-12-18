@@ -22,7 +22,7 @@ def load_state(path: Path):
 def main():
     ap=argparse.ArgumentParser(description="Kids Rhyme Autopilot production pipeline")
     ap.add_argument("--dry-run",action="store_true",help="Render previews but never upload")
-    ap.add_argument("--force-theme",choices=["animals","space","weather","numbers","vehicles","nature"])
+    ap.add_argument("--force-theme",choices=["animals","space","weather","numbers","vehicles","nature"])\n    ap.add_argument("--smoke-test",action="store_true",help="Render one short English 3D test; never upload")
     args=ap.parse_args()
     cfg=yaml.safe_load((ROOT/"config.yaml").read_text(encoding="utf-8"))["project"]
     outroot=ROOT/cfg.get("output_dir","output"); outroot.mkdir(exist_ok=True)
@@ -37,10 +37,10 @@ def main():
     total=0; publish= os.getenv("ENABLE_PUBLISH","false").lower()=="true" and not args.dry_run and os.getenv("FORCE_DRY_RUN","false").lower()!="true"
     if publish and not os.getenv("YOUTUBE_REFRESH_TOKEN"):
         raise RuntimeError("Publishing requested but YouTube OAuth secrets are missing. Disable ENABLE_PUBLISH.")
-    for lang in cfg.get("languages",["en","hi"]):
+    for lang in (["en"] if args.smoke_test else cfg.get("languages",["en","hi"])):
         song=make_song(theme,lang,datetime.now(timezone.utc).date().isoformat()+lang+str(state.get("theme_cursor",0)))
-        for fmt in cfg.get("formats",["long","short"]):
-            seconds=int(cfg["long_duration_seconds"] if fmt=="long" else cfg["short_duration_seconds"])
+        for fmt in (["short"] if args.smoke_test else cfg.get("formats",["long","short"])):
+            seconds=12 if args.smoke_test else int(cfg["long_duration_seconds"] if fmt=="long" else cfg["short_duration_seconds"])
             width,height=(int(cfg["width"]),int(cfg["height"])) if fmt=="long" else (720,1280)
             fps=int(cfg.get("fps",12))
             name=f"{datetime.now(timezone.utc).strftime('%Y%m%d')}_{lang}_{fmt}_{theme}"
