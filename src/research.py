@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 KEYWORDS = {
     "animals": ["animal", "farm", "zoo", "elephant", "lion", "monkey", "bunny", "puppy", "duck", "ducks", "baby shark", "बंदर", "हाथी", "जानवर", "पशु"],
@@ -16,7 +16,9 @@ KEYWORDS = {
 SEARCH_QUERIES = (
     ("nursery rhymes kids songs", "en"),
     ("preschool songs nursery rhymes", "en"),
-    ("Hindi balgeet बच्चों के गाने nursery rhymes", "hi"),
+    ("3D animated nursery rhymes kids songs", "en"),
+    ("nursery rhyme shorts kids songs", "en"),
+    ("Hindi nursery rhymes balgeet बच्चों के गाने", "hi"),
 )
 MIN_DURATION_SECONDS = 20
 MAX_DURATION_SECONDS = 600
@@ -76,7 +78,6 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
         queries.append((query, "en"))
 
     found: dict[str, dict] = {}
-    cutoff = now - timedelta(days=lookback_days)
     for search_term, language in queries:
         result = extractor.extract_info(f"ytsearch15:{search_term}", download=False)
         for item in (result or {}).get("entries", []) or []:
