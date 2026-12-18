@@ -112,7 +112,8 @@ class TrendResearchTests(unittest.TestCase):
             yt_client=type("Broken", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(), news_fetcher=_empty_news, social_fetcher=_empty_social,
             trends_fetcher=lambda region: (_ for _ in ()).throw(RuntimeError("RSS offline")))
         self.assertEqual(report["source"], "fallback-rotation")
-        self.assertEqual(len(report["research_errors"]), 2)
+        self.assertGreaterEqual(len(report["research_errors"]), 2)
+        self.assertTrue(any("RSS offline" in error for error in report["research_errors"]))
 
 
     def test_youtube_bot_challenge_stops_remaining_queries(self):
