@@ -39,7 +39,7 @@ Open-source software removes licence fees, not compute requirements. High-qualit
 
 
 ## Expanded trend intelligence and creative novelty (rebuild branch)
-- Public trend discovery now checks YouTube public video metadata when accessible, Google Trends RSS, Google News RSS (English/Hindi), Bing News RSS, and Reddit public-search RSS discussions.
+- Public trend discovery now checks YouTube public video metadata when accessible, Google Trends RSS, Google News RSS (English/Hindi), Bing News RSS, Reddit public-search RSS discussions, and public Bluesky posts (including likes/reposts/replies where exposed).
 - Reddit is a public social-discussion signal, not a representative sample of parents or children. News coverage is an editorial signal. Neither is mislabelled as video views, watch time, or proof that a format is viral.
 - TikTok and Instagram are reported as unavailable unless a compliant public source or authorized integration is configured; this build does not scrape logged-in feeds or bypass platform restrictions.
 - YouTube anti-bot/CAPTCHA/429 response triggers a circuit breaker. No cookies, proxy rotation, fake browser identities, or anti-bot evasion.
