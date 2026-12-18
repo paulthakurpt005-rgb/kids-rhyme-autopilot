@@ -20,6 +20,15 @@ CHARACTER_POOLS = {
  "nature": ["Fern the forest sprite", "Buzzy the bee", "Flutter the butterfly", "Acorn the squirrel", "Petal the flower fairy", "Moss the tiny troll", "Clover the rabbit", "Dandy the dandelion", "Willow the tree spirit", "Berry the ladybug", "Pollen the hummingbird", "Sprout the seedling"],
 }
 
+THEME_PRODUCTION = {
+ "animals": {"world": "sunlit storybook forest and friendly farm trail", "palette": "warm coral, leaf green, honey gold", "sound": "ukulele, hand claps, woodblock, warm bass, bird calls and playful flute fills"},
+ "space": {"world": "glowing observatory, colorful planets and a soft nebula playground", "palette": "deep indigo, teal, violet and luminous gold", "sound": "celesta, bright synth plucks, soft electronic percussion, round bass and sparkling arpeggios"},
+ "weather": {"world": "rain-washed pastel town, giant puddles and a rainbow sky", "palette": "aqua, sky blue, lemon yellow and rainbow accents", "sound": "marimba, kalimba, brushed percussion, water-drop foley and airy flute"},
+ "numbers": {"world": "oversized playful learning park with tactile number sculptures", "palette": "primary brights balanced with clean pastel backgrounds", "sound": "piano, pizzicato strings, claps, crisp kick, bass and counting call-and-response"},
+ "vehicles": {"world": "miniature city, winding roads, station, harbor and construction yard", "palette": "cobalt, orange, mint and sunny yellow", "sound": "bouncy brass, snare brushes, engine-like rhythmic foley, bass and playful piano"},
+ "nature": {"world": "lush enchanted garden with macro flowers, dew and tiny pathways", "palette": "emerald, lavender, peach and soft gold", "sound": "acoustic guitar, bells, shaker, soft hand percussion, birdsong and warm bass"},
+}
+
 CONCEPTS = [
  ("The Missing Melody", "mystery hunt", "Find the musical notes hidden around the world"),
  ("The Great Giggle Race", "playful challenge", "Complete a friendly obstacle course together"),
@@ -43,7 +52,8 @@ def _pick(seed: str, label: str, values: list[str]) -> str:
     digest = hashlib.sha256((seed + "|" + label).encode("utf-8")).hexdigest()
     return values[int(digest[:12], 16) % len(values)]
 
-def make_song(theme: str, language: str, seed: str, history: list[dict] | None = None) -> dict:
+def make_song(theme: str, language: str, seed: str, history: list[dict] | None = None,
+              fmt: str = "long", trend_report: dict | None = None) -> dict:
     if theme not in THEMES:
         raise KeyError(theme)
     if language not in ("en", "hi"):
@@ -60,7 +70,7 @@ def make_song(theme: str, language: str, seed: str, history: list[dict] | None =
     used_signatures = {item.get("signature") for item in history[-60:]}
     if identity in used_signatures:
         # Deterministic salt changes the character/concept selection without random output.
-        return make_song(theme, language, seed + "|novelty-retry|" + str(len(used_signatures)), history)
+        return make_song(theme, language, seed + "|novelty-retry|" + str(len(used_signatures)), history, fmt, trend_report)
     en_base, hi_base, en_items, _, hi_items = THEMES[theme]
     if language == "en":
         title = f"{concept_title}: {characters[0].split(' the ')[0]}'s {en_base}"
@@ -106,9 +116,14 @@ def make_song(theme: str, language: str, seed: str, history: list[dict] | None =
         "camera": ["wide environment reveal", "character close-up", "low-angle hero shot", "tracking action shot", "overhead choreography shot"],
         "transitions": ["match cut on beat", "motivated whip-pan", "foreground wipe", "musical sparkle transition"],
         "visual_rules": ["no static slideshow", "no repeated bounce loop", "characters act on lyrics", "clean frame composition", "captions never cover faces"],
-        "music_direction": "original memorable singable melody; bright acoustic/percussion palette; bass, rhythmic pulse, fills, intro, bridge and finale; vocals must be sung, never spoken TTS",
-        "sound_design": "short character vocal reactions, soft environmental ambience, beat-synced playful foley; music and dialogue never compete",
-        "environment": f"Build a fully modelled 3D world for the {theme} theme; change location or set dressing between story sections.",
+        "music_direction": f"Original memorable singable melody; {THEME_PRODUCTION[theme]['sound']}; clear bass and rhythmic pulse; intro, instrumental fills, contrasting bridge and musical finale. Vocals must be genuinely sung, never spoken TTS.",
+        "sound_design": "Short character vocal reactions, soft environmental ambience, beat-synced playful foley; music and dialogue never compete; preserve vocal intelligibility.",
+        "environment": f"{THEME_PRODUCTION[theme]['world']}; build a fully modelled 3D world and change location or set dressing between story sections.",
+        "visual_palette": THEME_PRODUCTION[theme]["palette"],
+        "format_edit": ("vertical 9:16; fast readable opening; large safe-area character framing; captions in lower safe zone" if fmt == "short" else "horizontal 16:9; cinematic establishing shots; layered foreground/midground/background; deliberate visual breathing room"),
+        "trend_basis": (trend_report or {}).get("theme_basis", "creative rotation; no verified trend signal"),
+        "trend_confidence": (trend_report or {}).get("confidence", "none"),
+        "trend_source": (trend_report or {}).get("source", "not supplied"),
     }
     lyrics = "\n".join(lines + chorus + lines[:4] + chorus)
     return {
