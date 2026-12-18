@@ -22,7 +22,8 @@ def load_state(path: Path):
 def main():
     ap=argparse.ArgumentParser(description="Kids Rhyme Autopilot production pipeline")
     ap.add_argument("--dry-run",action="store_true",help="Render previews but never upload")
-    ap.add_argument("--force-theme",choices=["animals","space","weather","numbers","vehicles","nature"])\n    ap.add_argument("--smoke-test",action="store_true",help="Render one short English 3D test; never upload")
+    ap.add_argument("--force-theme",choices=["animals","space","weather","numbers","vehicles","nature"])
+    ap.add_argument("--smoke-test",action="store_true",help="Render one short English 3D test; never upload")
     args=ap.parse_args()
     cfg=yaml.safe_load((ROOT/"config.yaml").read_text(encoding="utf-8"))["project"]
     outroot=ROOT/cfg.get("output_dir","output"); outroot.mkdir(exist_ok=True)
