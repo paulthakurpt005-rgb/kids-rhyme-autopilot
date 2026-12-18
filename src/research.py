@@ -4,6 +4,7 @@ import json
 import math
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -252,6 +253,7 @@ def research_trends(
     *,
     yt_client=None,
     trends_fetcher=None,
+    news_fetcher=None,
     now: datetime | None = None,
 ) -> dict:
     """Combine YouTube video evidence with Google's public trends RSS context."""
@@ -275,7 +277,7 @@ def research_trends(
             "relevant_items": 0, "items": [], "relevant_items_detail": [],
         }
         google_error = f"{type(exc).__name__}: {exc}"
-    google_news = _fetch_google_news(region)
+    google_news = (news_fetcher or _fetch_google_news)(region)
     news_errors = google_news.get("errors", [])
 
     theme_stats = {
