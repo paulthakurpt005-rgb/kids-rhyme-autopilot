@@ -88,7 +88,7 @@ class TrendResearchTests(unittest.TestCase):
                   "items": [{"title": "Cricket"}], "relevant_items_detail": []}
         report = research_trends(None, "IN", "", 7, {}, yt_client=type("Blocked", (), {
             "extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("bot check"))
-        })(), news_fetcher=_empty_news, trends_fetcher=lambda region: trends)
+        })(), news_fetcher=_empty_news, social_fetcher=_empty_social, trends_fetcher=lambda region: trends)
         self.assertEqual(report["source"], "google-trends-rss-context")
         self.assertEqual(report["confidence"], "none")
         self.assertIn("rotation only", report["theme_basis"])
@@ -109,7 +109,7 @@ class TrendResearchTests(unittest.TestCase):
 
     def test_all_sources_unavailable_is_explicit(self):
         report = research_trends(None, "IN", "", 7, {},
-            yt_client=type("Broken", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(), news_fetcher=_empty_news,
+            yt_client=type("Broken", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(), news_fetcher=_empty_news, social_fetcher=_empty_social,
             trends_fetcher=lambda region: (_ for _ in ()).throw(RuntimeError("RSS offline")))
         self.assertEqual(report["source"], "fallback-rotation")
         self.assertEqual(len(report["research_errors"]), 2)
