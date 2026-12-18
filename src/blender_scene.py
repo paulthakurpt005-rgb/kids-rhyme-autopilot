@@ -14,7 +14,8 @@ if width<320 or height<320 or fps<10 or seconds<1:
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine="BLENDER_EEVEE_NEXT"
+# EEVEE Next was introduced in Blender 4.2; Ubuntu 24.04 ships Blender 4.0.2.
+scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
 
 try:
     scene.eevee.taa_render_samples=16
