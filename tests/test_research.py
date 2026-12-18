@@ -36,6 +36,13 @@ def _empty_news(region):
     return {"status": "unavailable", "items_found": 0, "items": [], "errors": []}
 
 
+def _empty_social(region):
+    return {"reddit_public_discussions": [], "bing_news": [],
+            "source_coverage": {"reddit_public_discussions": {"status": "unavailable", "items": 0},
+                                "bing_news": {"status": "unavailable", "items": 0}},
+            "errors": []}
+
+
 class TrendResearchTests(unittest.TestCase):
     def test_duration_and_date_parsers(self):
         self.assertEqual(_duration_seconds("PT1H2M3S"), 3723)
@@ -53,7 +60,7 @@ class TrendResearchTests(unittest.TestCase):
         extractor = FakeExtractor()
         report = research_trends(
             None, "IN", "nursery rhymes kids songs", 7, {},
-            yt_client=extractor, news_fetcher=_empty_news, trends_fetcher=lambda region: {"status": "ok", "items_found": 0,
+            yt_client=extractor, news_fetcher=_empty_news, social_fetcher=_empty_social, trends_fetcher=lambda region: {"status": "ok", "items_found": 0,
             "relevant_items": 0, "items": [], "relevant_items_detail": []}, now=now
         )
         self.assertEqual(report["source"], "youtube-public-search")
@@ -94,7 +101,7 @@ class TrendResearchTests(unittest.TestCase):
                 return {"entries": [{"id": "unknown-date", "title": "Trending Nursery Rhyme",
                                      "duration": 90, "view_count": 999999, "upload_date": None}]}
         report = research_trends(None, "IN", "", 7, {},
-            yt_client=MissingDateExtractor(), news_fetcher=_empty_news,
+            yt_client=MissingDateExtractor(), news_fetcher=_empty_news, social_fetcher=_empty_social,
             trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0, "items": [], "relevant_items_detail": []},
             now=datetime(2026, 12, 19, tzinfo=timezone.utc))
         self.assertEqual(report["videos_analyzed"], 0)
@@ -120,7 +127,7 @@ class TrendResearchTests(unittest.TestCase):
             trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0,
                 "items": [], "relevant_items_detail": []},
             news_fetcher=lambda region: {"status": "unavailable", "items_found": 0,
-                "items": [], "errors": []})
+                "items": [], "errors": []}, social_fetcher=_empty_social)
         self.assertEqual(client.calls, 1)
         self.assertTrue(any("circuit breaker" in e for e in report["research_errors"]))
 
@@ -133,7 +140,7 @@ class TrendResearchTests(unittest.TestCase):
             yt_client=type("Blocked", (), {"extract_info": lambda *a, **k: (_ for _ in ()).throw(RuntimeError("blocked"))})(),
             trends_fetcher=lambda region: {"status": "unavailable", "items_found": 0,
                 "items": [], "relevant_items_detail": []},
-            news_fetcher=lambda region: news)
+            news_fetcher=lambda region: news, social_fetcher=_empty_social)
         self.assertEqual(report["source"], "google-news-niche-context")
         self.assertEqual(report["confidence"], "low")
         self.assertIn("not YouTube view velocity", report["theme_basis"])
