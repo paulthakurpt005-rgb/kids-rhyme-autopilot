@@ -32,7 +32,7 @@ NURSERY_TERMS = (
 MIN_DURATION_SECONDS = 20
 MAX_DURATION_SECONDS = 600
 GOOGLE_TRENDS_RSS = "https://trends.google.com/trending/rss?geo={region}"
-GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q={query}&hl={language}&gl={region}&ceid={region}:{language}"
+GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q={query}&hl={language}&gl={region}&ceid={region}:{lang}"
 NEWS_QUERIES = (
     ("nursery rhymes kids songs", "en-IN"),
     ("preschool songs 3D animation", "en-IN"),
@@ -144,7 +144,7 @@ def _fetch_google_news(region: str = "IN", opener=None) -> dict:
     for search_term, language in NEWS_QUERIES:
         lang = language.split("-")[0]
         url = GOOGLE_NEWS_RSS.format(
-            query=urllib.parse.quote(search_term), language=language,
+            query=urllib.parse.quote(search_term), language=language, lang=lang,
             region=re.sub(r"[^A-Z]", "", region.upper())[:2] or "IN"
         )
         try:
