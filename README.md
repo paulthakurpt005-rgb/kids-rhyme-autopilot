@@ -1,52 +1,48 @@
-# Kids Rhyme Autopilot — runnable zero-cost starter pipeline
+# Kids Rhyme Autopilot — 3D rebuild
 
-This project now contains an executable **best-effort** production pipeline: official YouTube trend lookup (optional API key), original template-based English/Hindi preschool lyrics, local synthesized speech (`espeak-ng`), procedurally composed background music, 2D illustrated video rendering, an optional Blender-rendered 3D still scene, thumbnails, metadata, and optional YouTube uploads using the owner's OAuth credentials.
+This branch is a development rebuild. The current tested capability is a basic procedural 3D animation pipeline. It is **not yet a finished nursery-rhyme production system**: vocals are synthesized speech rather than singing, music is a simple synthesized accompaniment, lyrics use templates, and character animation/scenes are basic.
 
-It is not a commercial animation studio. Speech is synthesized narration, not professional singing. Lyrics are template-generated and need quality review. The 3D mode creates a rendered 3D scene image used in the video; it is not full 3D character animation. GitHub Actions is scheduled execution, not a continuously running 24/7 server. Free services can change limits, delay schedules, or fail. No virality, daily uptime, monetization, or earnings are guaranteed.
+## Nursery-rhyme trend research
 
-## What one run creates
-- English long-form episode and English Short
-- Hindi long-form episode and Hindi Short
-- MP4 files, thumbnail JPGs, JSON metadata, and a trend report in `output/`
-- Publishing is OFF by default. A manual dry run renders files only.
+When the optional GitHub Actions secret `YOUTUBE_API_KEY` is configured, `src/research.py` searches public YouTube video metadata using three focused queries:
+- Nursery rhymes and kids songs (English)
+- Preschool songs and nursery rhymes (English)
+- Hindi balgeet and children's songs (Hindi)
 
-## Android setup: upload project
-1. Extract this ZIP. Upload the **contents** of this folder to the root of a public GitHub repository named `kids-rhyme-autopilot`.
-2. Ensure `.github/workflows/daily.yml` is at exactly that path in the repository root.
-3. In GitHub, open **Settings → Actions → General → Workflow permissions** and allow read/write permissions (needed only to save the small theme rotation state). Or remove the state-commit workflow step and keep read-only permissions.
-4. Open **Actions → Kids Rhyme Autopilot → Run workflow**. Keep `dry_run=true` for the first run.
-5. Download the workflow artifact and inspect all four outputs before enabling publishing.
+It searches recent uploads within `project.trend_lookback_days` (currently 7 days), with India as the default region. It then fetches public video statistics and duration, filters out very short and unusually long results, and ranks the remaining videos using views per day plus a modest engagement signal (likes and comments relative to views). Titles and descriptions are grouped into the six supported creative themes: animals, space, weather, numbers, vehicles and nature.
 
-## Google / YouTube setup (only when ready)
-1. In Google Cloud Console create a project. Enable **YouTube Data API v3** and **YouTube Analytics API**. Do not enable billing or add a payment method.
-2. Create an API key for trend search; store it as GitHub Actions secret `YOUTUBE_API_KEY`. Restrict the key to YouTube Data API v3 where possible.
-3. Configure Google Auth Platform for the owner account. Use a suitable personal-use OAuth configuration; add the owner's Google account as a test user if required by Google's current consent flow. Create an OAuth **Desktop app** client and download its JSON.
-4. On Android Termux, install Python and dependencies (`pkg install python clang libffi openssl -y`, then `pip install -r requirements.txt`). Run `python tools/authorize_youtube.py /path/to/client_secret.json`. Follow the browser login and local redirect. If localhost redirect fails on Android, complete authorization on a trusted computer instead.
-5. Add the printed values as GitHub Actions secrets: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`. Never paste them into chat or commit them.
-6. Keep repository variable `ENABLE_PUBLISH` set to `false` until test videos and OAuth are verified.
-7. First set `privacy_status: private` in `config.yaml`. Only after reviewing uploads, change to `public` and set repository variable `ENABLE_PUBLISH=true` to permit scheduled uploads. This will upload four videos per daily run. Manual runs with `dry_run=true` remain non-publishing.
+The chosen theme and a research report are saved to `output/trend_report.json`. The report includes analyzed video titles/channels, published dates, duration, views, likes, comments, views per day, engagement rate, trend score, and theme-level aggregates. This is a lightweight signal from YouTube search results, **not** a complete market-research or virality prediction system. It does not download, copy, or reuse competitors' videos, lyrics, audio, or thumbnails.
 
-## Workflow
-- Scheduled daily at 07:00 India time (GitHub may delay scheduled starts).
-- Uses a small set of safe themes and official YouTube search results when an API key is available. Trend lookup is a heuristic, not a complete trend-ranking model.
-- Theme and visual style rotate between runs. State is stored in `state/state.json` and committed by the workflow.
-- The generated English/Hindi lines are original template-based text, not copied from searched videos.
-- The YouTube upload is private by default. No upload occurs unless `ENABLE_PUBLISH=true`, OAuth secrets exist, and the run is not a dry run.
+YouTube Data API search requests use quota. The three standard searches use approximately 300 quota units per production run, plus inexpensive video-detail lookups. If the API key is missing or the API request fails, the pipeline safely falls back to rotating themes; it does not pretend that live trend research occurred.
 
-## Configuration
-Edit `config.yaml` to change languages, formats, durations, dimensions, theme query, region, and default privacy. `made_for_kids: true` is a channel/content declaration; confirm it is appropriate for every upload. You are responsible for legal compliance, child-directed content settings, and reviewing all generated content.
+### Configure the trend search
+1. Open the GitHub repository **Settings → Secrets and variables → Actions**.
+2. Add a repository secret named `YOUTUBE_API_KEY` containing a YouTube Data API v3 key.
+3. Restrict the key to YouTube Data API v3 where possible. Do not put the key in source code or chat.
+4. Adjust `project.region`, `project.trend_query`, and `project.trend_lookback_days` in `config.yaml` if required.
 
-## Local requirements
-Python 3.11+, FFmpeg with libass subtitles, `espeak-ng`, Noto/DejaVu fonts; Blender is optional and used for a 3D still-scene illustration. Run:
+## Current pipeline status
+
+- Real Blender-generated 3D MP4 animation: basic characters, bouncing, waving and moving objects.
+- English/Hindi lyric generation: fixed templates with limited variation.
+- Audio: eSpeak-NG speech plus simple synthesized tones; not sung vocals.
+- FFmpeg assembly: combines the animation, audio and subtitles.
+- Technical quality gate: checks streams, duration, dimensions, frame rate and sampled frame changes.
+- Trend research: implemented as described above; live results require the API secret.
+- Daily production is paused. GitHub Actions is manual preview-only.
+- YouTube publishing is hard-disabled in the workflow. No public uploads are enabled.
+
+## Run tests locally
+
+With Python 3.11 and project dependencies installed:
 
 ```bash
 pip install -r requirements.txt
-python -m unittest discover -s tests
-python -m src.main --dry-run --force-theme animals
+python -m unittest discover -s tests -v
 ```
 
-## Privacy and safety
-- Public repository source is visible. Store credentials only in GitHub Actions Secrets.
-- Do not commit OAuth client JSON, API keys, refresh tokens, or passwords.
-- Review outputs before public publishing. Avoid using copyrighted characters, lyrics, recordings, or imitating a specific artist/channel.
-- GitHub-hosted runner availability, free quotas, YouTube API quota, and third-party voice behavior are outside this project's control.
+The trend-research tests use a fake YouTube client; they do not require an API key or consume quota.
+
+## Safety and copyright
+
+Use public metadata only for trend analysis. Do not copy other creators' lyrics, recordings, characters, thumbnails, or footage. Review all generated content before any future upload. Keep publishing disabled until the owner explicitly approves a later publishing setup. No virality, earnings, or uninterrupted free service is guaranteed.
