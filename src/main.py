@@ -45,7 +45,8 @@ def main():
         youtube_live = trends.get("source_coverage", {}).get("youtube_public_search", {}).get("videos", 0) > 0
         niche_rss_live = trends.get("source_coverage", {}).get("google_trends_rss", {}).get("nursery_relevant_items", 0) > 0
         niche_news_live = trends.get("source_coverage", {}).get("google_news_niche_rss", {}).get("items", 0) > 0
-        if args.require_live_research and not (youtube_live or niche_rss_live or niche_news_live):
+        public_social_live = trends.get("source_coverage", {}).get("reddit_public_discussions", {}).get("items", 0) > 0
+        if args.require_live_research and not (youtube_live or niche_rss_live or niche_news_live or public_social_live):
             print("RESEARCH FAILED: no live nursery-rhyme-specific evidence was found. Generic Google trends and rotating themes do not count.")
             return 2
         return 0
@@ -71,13 +72,15 @@ def main():
         )
     if publish and not os.getenv("YOUTUBE_REFRESH_TOKEN"):
         raise RuntimeError("Publishing requested but YouTube OAuth secrets are missing. Disable ENABLE_PUBLISH.")
+    history = state.setdefault("creative_history", [])
     for lang in (["en"] if args.smoke_test else cfg.get("languages",["en","hi"])):
-        song=make_song(theme,lang,datetime.now(timezone.utc).date().isoformat()+lang+str(state.get("theme_cursor",0)))
         for fmt in (["short"] if args.smoke_test else cfg.get("formats",["long","short"])):
+            creative_seed = datetime.now(timezone.utc).date().isoformat() + "|" + lang + "|" + fmt + "|" + str(len(history)) + "|" + theme
+            song = make_song(theme, lang, creative_seed, history)
             seconds=12 if args.smoke_test else int(cfg["long_duration_seconds"] if fmt=="long" else cfg["short_duration_seconds"])
             width,height=(int(cfg["width"]),int(cfg["height"])) if fmt=="long" else (720,1280)
             fps=int(cfg.get("fps",12))
-            name=f"{datetime.now(timezone.utc).strftime('%Y%m%d')}_{lang}_{fmt}_{theme}"
+            name=f"{datetime.now(timezone.utc).strftime('%Y%m%d')}_{lang}_{fmt}_{theme}_{song['signature'][:8]}"
             folder=outroot/name; folder.mkdir(parents=True,exist_ok=True)
             scene_video=folder/"scene.mp4"
             script=ROOT/"src/blender_scene.py"
@@ -121,9 +124,17 @@ def main():
             metadata={"title":f"{song['title']} | Kids Nursery Rhyme | {lang.upper()}","description":song["description"]+"\n\nTechnical prototype only: spoken synthetic voice and basic synthesized tones. Not a finished nursery-rhyme song; not approved for publication.\n#nurseryrhymes #kidssongs #preschool",
                        "production_status":"prototype-not-for-publication","audio_type":"spoken-tts-plus-basic-synth","creative_quality":"not_assessed",
                        "theme":theme,"language":lang,"format":fmt,"visual_style":style_used,"duration_seconds":seconds,"quality_check":quality,
-                       "video":str(video.relative_to(ROOT)),"thumbnail":str(thumb.relative_to(ROOT)),"trend_source":trends["source"]}
+                       "creative_concept":song["concept"],"creative_signature":song["signature"],
+                       "characters":song["characters"],"story_beats":song["story_beats"],
+                       "editing_direction":song["editing_direction"],
+                       "trend_source":trends["source"],"trend_sources":trends.get("source_coverage",{}),
+                       "video":str(video.relative_to(ROOT)),"thumbnail":str(thumb.relative_to(ROOT))}
             (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
-            total+=1; print(f"CREATED {video} ({seconds}s)")
+            history.append({"signature":song["signature"],"concept":song["concept"],
+                            "characters":song["characters"],"theme":theme,"language":lang,
+                            "format":fmt,"created_at":datetime.now(timezone.utc).isoformat()})
+            state["creative_history"] = history[-120:]
+            total+=1; print(f"CREATED {video} ({seconds}s) concept={song['concept']}")
             if publish:
                 privacy=cfg.get("privacy_status","private")
                 video_id=upload_video(video,thumb,metadata["title"],metadata["description"],cfg.get("category_id","10"),lang,bool(cfg.get("made_for_kids",True)),privacy)
