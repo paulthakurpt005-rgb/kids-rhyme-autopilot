@@ -9,6 +9,8 @@
 
 ## Trend research status
 - YouTube public search is attempted, but GitHub-hosted runners can be blocked by YouTube's anti-bot challenge. It is treated as an optional source, never bypassed with account cookies or proxy rotation.
+- The YouTube search collector now has a circuit breaker: on a bot challenge, CAPTCHA, or HTTP 429 it stops further keyword requests immediately. This reduces repeated requests from an already-blocked runner; it does not evade the block.
+- Google News RSS now searches English and Hindi nursery-rhyme/preschool phrases. Matching stories are stored as low-confidence editorial context only, never as YouTube view counts or viral-performance evidence. A news-only theme choice is explicitly labelled as such.
 - A second no-key source reads Google's public Trending Now RSS for India. This gives broad Google Search trends, not YouTube video statistics or nursery-rhyme-specific demand by default.
 - RSS items are explicitly classified for nursery-rhyme relevance. General trending topics are context only and must not be used to claim that a nursery-rhyme theme is trending.
 - If YouTube is blocked and Google RSS has no relevant children's-content terms, the chosen theme is labelled as rotation, confidence is none, and source coverage/errors are included in the report.
