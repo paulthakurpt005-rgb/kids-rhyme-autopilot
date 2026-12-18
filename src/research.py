@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 # Keep these theme keys aligned with src/creative.py. Matching uses titles and
 # descriptions only; it never copies lyrics, scripts, thumbnails, or footage.
 KEYWORDS = {
-    "animals": ["animal", "farm", "zoo", "elephant", "lion", "monkey", "bunny", "puppy", "baby shark", "बंदर", "हाथी", "जानवर", "पशु"],
+    "animals": ["animal", "farm", "zoo", "elephant", "lion", "monkey", "bunny", "puppy", "duck", "ducks", "baby shark", "बंदर", "हाथी", "जानवर", "पशु"],
     "space": ["space", "rocket", "planet", "moon", "star", "astronaut", "चाँद", "तारा", "रॉकेट", "अंतरिक्ष"],
     "weather": ["rain", "rainbow", "sun", "cloud", "weather", "rainy", "बारिश", "इंद्रधनुष", "सूरज", "बादल"],
     "numbers": ["number", "count", "counting", "one two", "123", "गिनती", "नंबर", "एक दो तीन"],
