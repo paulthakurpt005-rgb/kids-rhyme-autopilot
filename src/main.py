@@ -110,7 +110,7 @@ def main():
                 video_id=upload_video(video,thumb,metadata["title"],metadata["description"],cfg.get("category_id","10"),lang,bool(cfg.get("made_for_kids",True)),privacy)
                 state.setdefault("published",[]).append({"video_id":video_id,"title":metadata["title"],"created_at":datetime.now(timezone.utc).isoformat()})
                 print(f"UPLOADED https://www.youtube.com/watch?v={video_id}")
-    if publish:
+    if cfg.get("analytics_enabled", False):
         try:
             from .analytics import collect_analytics
             report=collect_analytics()
