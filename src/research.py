@@ -36,8 +36,18 @@ GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q={query}&hl={language}&gl
 NEWS_QUERIES = (
     ("nursery rhymes kids songs", "en-IN"),
     ("preschool songs 3D animation", "en-IN"),
+    ("kids animation YouTube channels nursery songs", "en-IN"),
+    ("children music viral songs preschool", "en-IN"),
     ("हिंदी बालगीत बच्चों के गाने", "hi-IN"),
 )
+REDDIT_RSS = "https://www.reddit.com/search.rss?q={query}&sort=new&t=month"
+REDDIT_QUERIES = (
+    "nursery rhymes kids songs",
+    "preschool music kids videos",
+    "children animation songs",
+    "kids YouTube channels nursery rhymes",
+)
+BING_NEWS_RSS = "https://www.bing.com/news/search?q={query}&format=rss"
 
 
 def _duration_seconds(value) -> int:
@@ -179,6 +189,57 @@ def _fetch_google_news(region: str = "IN", opener=None) -> dict:
             "items": items[:20], "errors": errors}
 
 
+
+def _fetch_social_and_news_context(region: str = "IN", opener=None) -> dict:
+    """Collect public Reddit discussion and Bing News context, never private platform data."""
+    opener = opener or urllib.request.urlopen
+    results = {"reddit_public_discussions": [], "bing_news": []}
+    errors = []
+    feeds = []
+    for query in REDDIT_QUERIES:
+        feeds.append(("reddit_public_discussions", query, REDDIT_RSS.format(query=urllib.parse.quote(query))))
+    for query, _language in NEWS_QUERIES:
+        feeds.append(("bing_news", query, BING_NEWS_RSS.format(query=urllib.parse.quote(query))))
+    for bucket, query, url in feeds:
+        try:
+            request = urllib.request.Request(url, headers={
+                "User-Agent": "KidsRhymeTrendResearch/1.0 (public RSS research)"
+            })
+            with opener(request, timeout=12) as response:
+                root = ET.fromstring(response.read())
+            for item in root.iter():
+                if _local_name(item.tag) != "item":
+                    continue
+                title = _child_text(item, "title")
+                link = _child_text(item, "link")
+                if not title:
+                    continue
+                results[bucket].append({
+                    "title": title[:300], "url": link, "published_at": _child_text(item, "pubDate"),
+                    "query": query, "source": _child_text(item, "source") or bucket,
+                    "themes": _classify(title), "evidence_type":
+                    "public_social_discussion_not_video_metrics" if bucket.startswith("reddit")
+                    else "news_coverage_not_video_metrics",
+                })
+        except Exception as exc:
+            errors.append(f"{bucket} [{query}]: {type(exc).__name__}: {exc}")
+    for bucket in results:
+        unique = {item["url"] or item["title"]: item for item in results[bucket]}
+        results[bucket] = list(unique.values())[:30]
+    return {
+        "reddit_public_discussions": results["reddit_public_discussions"],
+        "bing_news": results["bing_news"],
+        "source_coverage": {
+            "reddit_public_discussions": {"status": "ok" if results["reddit_public_discussions"] else "unavailable",
+                                          "items": len(results["reddit_public_discussions"]),
+                                          "evidence_type": "public discussion, not audience analytics"},
+            "bing_news": {"status": "ok" if results["bing_news"] else "unavailable",
+                          "items": len(results["bing_news"]), "evidence_type": "news context, not video metrics"},
+        },
+        "errors": errors,
+    }
+
+
 def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=None) -> list[dict]:
     """Search public YouTube results via yt-dlp; metadata only, no downloads."""
     if extractor is None:
@@ -254,6 +315,7 @@ def research_trends(
     yt_client=None,
     trends_fetcher=None,
     news_fetcher=None,
+    social_fetcher=None,
     now: datetime | None = None,
 ) -> dict:
     """Combine YouTube video evidence with Google's public trends RSS context."""
@@ -279,6 +341,7 @@ def research_trends(
         google_error = f"{type(exc).__name__}: {exc}"
     google_news = (news_fetcher or _fetch_google_news)(region)
     news_errors = google_news.get("errors", [])
+    social_context = (social_fetcher or _fetch_social_and_news_context)(region)
 
     theme_stats = {
         theme: {"videos": 0, "views": 0, "views_per_day": 0.0,
@@ -352,7 +415,7 @@ def research_trends(
     state["theme_cursor"] = cursor + 1
 
     google_relevant = google_trends.get("relevant_items_detail", [])
-    report_errors = [item for item in (youtube_error, google_error) if item] + news_errors
+    report_errors = [item for item in (youtube_error, google_error) if item] + news_errors + social_context.get("errors", [])
     return {
         "theme": theme, "theme_basis": theme_basis, "source": source,
         "confidence": confidence, "region": region, "lookback_days": lookback_days,
@@ -364,8 +427,13 @@ def research_trends(
                                   "nursery_relevant_items": len(google_relevant), "error": google_error},
             "google_news_niche_rss": {"status": google_news.get("status"), "items": google_news.get("items_found", 0),
                                       "evidence_type": "news coverage, not video performance"},
+            **social_context.get("source_coverage", {}),
+            "instagram_public_search": {"status": "not_available_without_platform_access", "evidence_type": "not collected"},
+            "tiktok_public_search": {"status": "not_available_without_platform_access", "evidence_type": "not collected"},
         },
         "google_news_niche_context": google_news.get("items", [])[:20],
+        "public_social_discussions": social_context.get("reddit_public_discussions", []),
+        "bing_news_context": social_context.get("bing_news", []),
         "news_theme_counts": news_theme_counts,
         "videos_analyzed": len(videos), "theme_stats": theme_stats,
         "format_stats": format_stats, "top_channels": top_channels[:10],
