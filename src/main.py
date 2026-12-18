@@ -6,7 +6,7 @@ import yaml
 from .research import research_trends
 from .creative import make_song
 from .audio import make_audio
-from .visuals import make_art, render_video, make_thumbnail
+from .visuals import render_video
 from .youtube import upload_video
 from .quality import validate_video
 
