@@ -48,6 +48,8 @@ REDDIT_QUERIES = (
     "kids YouTube channels nursery rhymes",
 )
 BING_NEWS_RSS = "https://www.bing.com/news/search?q={query}&format=rss"
+BLUESKY_SEARCH = "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={query}&limit=20&sort=latest"
+BLUESKY_QUERIES = ("nursery rhymes kids songs", "preschool music animation", "Hindi balgeet")
 
 
 def _duration_seconds(value) -> int:
@@ -223,18 +225,49 @@ def _fetch_social_and_news_context(region: str = "IN", opener=None) -> dict:
                 })
         except Exception as exc:
             errors.append(f"{bucket} [{query}]: {type(exc).__name__}: {exc}")
+    bluesky_posts = []
+    for query in BLUESKY_QUERIES:
+        try:
+            url = BLUESKY_SEARCH.format(query=urllib.parse.quote(query))
+            request = urllib.request.Request(url, headers={"User-Agent": "KidsRhymeTrendResearch/1.0"})
+            with opener(request, timeout=12) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            for post in payload.get("posts", []):
+                record = post.get("record", {})
+                author = post.get("author", {})
+                text_body = record.get("text", "")
+                if not text_body:
+                    continue
+                bluesky_posts.append({
+                    "text": text_body[:500], "uri": post.get("uri", ""),
+                    "author": author.get("displayName") or author.get("handle", ""),
+                    "published_at": record.get("createdAt", ""),
+                    "likes": int(post.get("likeCount", 0) or 0),
+                    "reposts": int(post.get("repostCount", 0) or 0),
+                    "replies": int(post.get("replyCount", 0) or 0),
+                    "query": query, "themes": _classify(text_body),
+                    "evidence_type": "public_social_post_engagement_not_video_views",
+                })
+        except Exception as exc:
+            errors.append(f"bluesky [{query}]: {type(exc).__name__}: {exc}")
+    bluesky_unique = {item["uri"] or item["text"]: item for item in bluesky_posts}
+    bluesky_posts = list(bluesky_unique.values())[:40]
     for bucket in results:
         unique = {item["url"] or item["title"]: item for item in results[bucket]}
         results[bucket] = list(unique.values())[:30]
     return {
         "reddit_public_discussions": results["reddit_public_discussions"],
         "bing_news": results["bing_news"],
+        "bluesky_public_posts": bluesky_posts,
         "source_coverage": {
             "reddit_public_discussions": {"status": "ok" if results["reddit_public_discussions"] else "unavailable",
                                           "items": len(results["reddit_public_discussions"]),
                                           "evidence_type": "public discussion, not audience analytics"},
             "bing_news": {"status": "ok" if results["bing_news"] else "unavailable",
                           "items": len(results["bing_news"]), "evidence_type": "news context, not video metrics"},
+            "bluesky_public_search": {"status": "ok" if bluesky_posts else "unavailable",
+                                      "items": len(bluesky_posts),
+                                      "evidence_type": "public post engagement, not YouTube video views"},
         },
         "errors": errors,
     }
@@ -433,6 +466,7 @@ def research_trends(
         },
         "google_news_niche_context": google_news.get("items", [])[:20],
         "public_social_discussions": social_context.get("reddit_public_discussions", []),
+        "bluesky_public_posts": social_context.get("bluesky_public_posts", []),
         "bing_news_context": social_context.get("bing_news", []),
         "news_theme_counts": news_theme_counts,
         "videos_analyzed": len(videos), "theme_stats": theme_stats,
