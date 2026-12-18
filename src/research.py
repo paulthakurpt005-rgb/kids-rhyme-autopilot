@@ -35,21 +35,17 @@ GOOGLE_TRENDS_RSS = "https://trends.google.com/trending/rss?geo={region}"
 GOOGLE_NEWS_RSS = "https://news.google.com/rss/search?q={query}&hl={language}&gl={region}&ceid={region}:{lang}"
 NEWS_QUERIES = (
     ("nursery rhymes kids songs", "en-IN"),
-    ("preschool songs 3D animation", "en-IN"),
     ("kids animation YouTube channels nursery songs", "en-IN"),
-    ("children music viral songs preschool", "en-IN"),
     ("हिंदी बालगीत बच्चों के गाने", "hi-IN"),
 )
 REDDIT_RSS = "https://www.reddit.com/search.rss?q={query}&sort=new&t=month"
 REDDIT_QUERIES = (
     "nursery rhymes kids songs",
     "preschool music kids videos",
-    "children animation songs",
-    "kids YouTube channels nursery rhymes",
 )
 BING_NEWS_RSS = "https://www.bing.com/news/search?q={query}&format=rss"
 BLUESKY_SEARCH = "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={query}&limit=20&sort=latest"
-BLUESKY_QUERIES = ("nursery rhymes kids songs", "preschool music animation", "Hindi balgeet")
+BLUESKY_QUERIES = ("nursery rhymes kids songs", "Hindi balgeet")
 
 
 def _duration_seconds(value) -> int:
@@ -108,7 +104,7 @@ def _fetch_google_trends(region: str = "IN", opener=None) -> dict:
         url,
         headers={"User-Agent": "KidsRhymeTrendResearch/1.0 (+https://github.com/)"},
     )
-    with opener(request, timeout=20) as response:
+    with opener(request, timeout=8) as response:
         payload = response.read()
     root = ET.fromstring(payload)
     entries = []
@@ -163,7 +159,7 @@ def _fetch_google_news(region: str = "IN", opener=None) -> dict:
             request = urllib.request.Request(
                 url, headers={"User-Agent": "KidsRhymeTrendResearch/1.0 (+https://github.com/)"}
             )
-            with opener(request, timeout=15) as response:
+            with opener(request, timeout=8) as response:
                 root = ET.fromstring(response.read())
             for item in root.iter():
                 if _local_name(item.tag) != "item":
@@ -207,7 +203,7 @@ def _fetch_social_and_news_context(region: str = "IN", opener=None) -> dict:
             request = urllib.request.Request(url, headers={
                 "User-Agent": "KidsRhymeTrendResearch/1.0 (public RSS research)"
             })
-            with opener(request, timeout=12) as response:
+            with opener(request, timeout=8) as response:
                 root = ET.fromstring(response.read())
             for item in root.iter():
                 if _local_name(item.tag) != "item":
