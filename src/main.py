@@ -25,6 +25,7 @@ def main():
     ap.add_argument("--force-theme",choices=["animals","space","weather","numbers","vehicles","nature"])
     ap.add_argument("--smoke-test",action="store_true",help="Render a technical diagnostic only; never upload")
     ap.add_argument("--research-only",action="store_true",help="Run trend discovery and write a report without rendering or uploading")
+    ap.add_argument("--require-live-research",action="store_true",help="Fail if public YouTube search returned no usable live results")
     args=ap.parse_args()
     cfg=yaml.safe_load((ROOT/"config.yaml").read_text(encoding="utf-8"))["project"]
     outroot=ROOT/cfg.get("output_dir","output"); outroot.mkdir(exist_ok=True)
@@ -41,6 +42,9 @@ def main():
         )
         if trends.get("research_error"):
             print(f"RESEARCH WARNING: {trends['research_error']}")
+        if args.require_live_research and trends["source"] != "youtube-public-search":
+            print("RESEARCH FAILED: live public YouTube results were not available; no trend claim will be made.")
+            return 2
         return 0
     style="3d"
     style_used="3d-animated"
