@@ -22,8 +22,8 @@
 - No daily schedule until resource usage and output quality have been validated.
 
 ## Required build sequence
-1. **Trend intelligence:** reliable multi-query public discovery; competitor/channel grouping; topic velocity; outlier-resistant scoring; format/language segmentation; thumbnail/title pattern notes; transparent source coverage and failure reporting.
-2. **Creative director:** original briefs, hooks, sing-along structure, age-appropriate lyrics, melody/rhythm plans, scene-by-scene action plans, variation and originality checks.
+1. **Trend intelligence:** YouTube public metadata where accessible; Google Trends; Google/Bing News; Reddit public discussion; channel grouping, topic velocity, format/language segmentation, thumbnail/title pattern notes, and transparent source coverage. News and discussion are weak context signals, never performance metrics.
+2. **Creative director:** generate concept premises, fresh character combinations, story beats, hooks, sing-along structure, melody/rhythm plans, shot lists, camera language, transitions, sound-design notes, and novelty signatures; retain a minimal recent-history ledger to avoid repeats.
 3. **Music and vocals:** evaluate genuinely open-source local singing synthesis and accompaniment tools; support English and Hindi only if each language is actually supported. Benchmark memory, runtime, voice quality and licensing before adoption. No spoken TTS fallback.
 4. **3D animation:** replace primitive-only mascots with licensed rigged characters/creatures; add facial controls, mouth shapes, blinking, body acting, locomotion, dances, props, sets, camera coverage and scene changes. Synchronize acting to song sections and lyric timing.
 5. **Quality assurance:** separate technical, audio, visual, creative, safety and metadata gates. Fail closed on any missing required check.
