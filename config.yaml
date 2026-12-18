@@ -13,6 +13,7 @@ project:
   category_id: '10'
   privacy_status: private
   publish_enabled: false
+  analytics_enabled: false
   production_approved: false
   require_sung_vocals: true
   audio_engine: not-production-ready
