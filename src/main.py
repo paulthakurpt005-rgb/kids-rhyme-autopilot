@@ -23,13 +23,25 @@ def main():
     ap=argparse.ArgumentParser(description="Kids Rhyme Autopilot production pipeline")
     ap.add_argument("--dry-run",action="store_true",help="Render previews but never upload")
     ap.add_argument("--force-theme",choices=["animals","space","weather","numbers","vehicles","nature"])
-    ap.add_argument("--smoke-test",action="store_true",help="Render one short English 3D test; never upload")
+    ap.add_argument("--smoke-test",action="store_true",help="Render a technical diagnostic only; never upload")
+    ap.add_argument("--research-only",action="store_true",help="Run trend discovery and write a report without rendering or uploading")
     args=ap.parse_args()
     cfg=yaml.safe_load((ROOT/"config.yaml").read_text(encoding="utf-8"))["project"]
     outroot=ROOT/cfg.get("output_dir","output"); outroot.mkdir(exist_ok=True)
     state_path=ROOT/"state/state.json"; state=load_state(state_path)
     trends=research_trends(None,cfg.get("region","IN"),cfg.get("trend_query","nursery rhymes"),int(cfg.get("trend_lookback_days",7)),state)
     theme=args.force_theme or trends["theme"]
+    if args.research_only:
+        report_path = outroot / "trend_report.json"
+        report_path.write_text(json.dumps(trends, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(
+            f"RESEARCH COMPLETE: source={trends['source']}; "
+            f"videos={trends['videos_analyzed']}; theme={theme}; "
+            f"channels={len(trends.get('top_channels', []))}"
+        )
+        if trends.get("research_error"):
+            print(f"RESEARCH WARNING: {trends['research_error']}")
+        return 0
     style="3d"
     style_used="3d-animated"
     if not shutil.which("blender"):
