@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: kids-rhyme-rebuild-preview
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   research:
