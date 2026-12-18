@@ -43,7 +43,7 @@ def _published_age_days(value, now: datetime) -> float:
             published = datetime.fromisoformat(value.replace("Z", "+00:00"))
         return max(1.0, (now - published).total_seconds() / 86400)
     except (AttributeError, TypeError, ValueError, OverflowError):
-        return 1.0
+        return float("inf")
 
 
 def _classify(text: str) -> list[str]:
@@ -65,8 +65,10 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
             "quiet": True,
             "no_warnings": True,
             "skip_download": True,
-            "extract_flat": "in_playlist",
             "ignoreerrors": True,
+            "socket_timeout": 15,
+            "retries": 1,
+            "extractor_retries": 1,
         })
 
     queries = list(SEARCH_QUERIES)
@@ -91,7 +93,7 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
             if not upload_date:
                 continue
             age_days = _published_age_days(upload_date, now)
-            if age_days > lookback_days + 1:
+            if not math.isfinite(age_days) or age_days > lookback_days + 1:
                 continue
             views = int(item.get("view_count") or 0)
             title = item.get("title") or ""
