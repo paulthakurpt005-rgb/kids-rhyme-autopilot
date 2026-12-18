@@ -1,7 +1,10 @@
 name: Kids Rhyme Autopilot
 
-# Manual research-and-test workflow only. No rendering, scheduling, or publishing.
+# Pushes to the rebuild branch run tests and research only. No rendering or publishing.
 on:
+  push:
+    branches:
+      - rebuild/3d-only-quality-gates
   workflow_dispatch:
 
 permissions:
