@@ -45,7 +45,10 @@ def main():
         youtube_live = trends.get("source_coverage", {}).get("youtube_public_search", {}).get("videos", 0) > 0
         niche_rss_live = trends.get("source_coverage", {}).get("google_trends_rss", {}).get("nursery_relevant_items", 0) > 0
         niche_news_live = trends.get("source_coverage", {}).get("google_news_niche_rss", {}).get("items", 0) > 0
-        public_social_live = trends.get("source_coverage", {}).get("reddit_public_discussions", {}).get("items", 0) > 0
+        public_social_live = (
+            trends.get("source_coverage", {}).get("reddit_public_discussions", {}).get("items", 0) > 0
+            or trends.get("source_coverage", {}).get("bluesky_public_search", {}).get("items", 0) > 0
+        )
         if args.require_live_research and not (youtube_live or niche_rss_live or niche_news_live or public_social_live):
             print("RESEARCH FAILED: no live nursery-rhyme-specific evidence was found. Generic Google trends and rotating themes do not count.")
             return 2
