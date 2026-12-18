@@ -5,16 +5,20 @@ project:
   daily_outputs: 4
   region: IN
   trend_query: nursery rhymes kids songs
-  trend_lookback_days: 7
-  style_rotation: [2d, 3d]
+  trend_lookback_days: 14
+  style_rotation: [3d]
+  visual_style: 3d-animated
   output_dir: output
   made_for_kids: true
   category_id: '10'
   privacy_status: private
   publish_enabled: false
+  production_approved: false
+  require_sung_vocals: true
+  audio_engine: not-production-ready
   long_duration_seconds: 150
   short_duration_seconds: 35
-  fps: 12
+  fps: 24
   width: 1280
   height: 720
   voice_en: en-us
