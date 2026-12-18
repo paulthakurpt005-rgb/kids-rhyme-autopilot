@@ -42,7 +42,7 @@ def _published_age_days(value, now: datetime) -> float:
         else:
             published = datetime.fromisoformat(value.replace("Z", "+00:00"))
         return max(1.0, (now - published).total_seconds() / 86400)
-    except (TypeError, ValueError, OverflowError):
+    except (AttributeError, TypeError, ValueError, OverflowError):
         return 1.0
 
 
@@ -87,8 +87,11 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
             if not MIN_DURATION_SECONDS <= duration <= MAX_DURATION_SECONDS:
                 continue
             upload_date = item.get("upload_date")
+            # Missing dates are unknown, not fresh. Exclude them from velocity ranking.
+            if not upload_date:
+                continue
             age_days = _published_age_days(upload_date, now)
-            if upload_date and age_days > lookback_days + 1:
+            if age_days > lookback_days + 1:
                 continue
             views = int(item.get("view_count") or 0)
             title = item.get("title") or ""
