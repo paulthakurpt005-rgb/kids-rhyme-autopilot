@@ -39,7 +39,9 @@ scene.render.ffmpeg.format="MPEG4"
 scene.render.ffmpeg.codec="H264"
 scene.render.ffmpeg.constant_rate_factor="MEDIUM"
 scene.render.ffmpeg.ffmpeg_preset="GOOD"
-scene.render.filepath=out
+# Blender appends the container extension when use_file_extension is enabled.
+# Strip an existing .mp4 suffix to avoid producing scene.mp4.mp4.
+scene.render.filepath=out[:-4] if out.lower().endswith(".mp4") else out
 scene.render.use_file_extension=True
 
 def material(name,color,roughness=.42):
