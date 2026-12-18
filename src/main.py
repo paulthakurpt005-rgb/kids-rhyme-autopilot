@@ -58,6 +58,13 @@ def main():
                     "Blender 3D render failed.\\nSTDOUT:\\n" + blender_run.stdout[-12000:] +
                     "\\nSTDERR:\\n" + blender_run.stderr[-12000:]
                 )
+            # Blender's FFmpeg animation output may append the rendered frame range
+            # (for example scene0001-0144.mp4) instead of using the requested basename.
+            # Normalize the single generated scene file to the stable scene.mp4 path.
+            if not scene_video.exists():
+                candidates = sorted(folder.glob("scene*.mp4"))
+                if len(candidates) == 1:
+                    candidates[0].replace(scene_video)
             if not scene_video.exists() or scene_video.stat().st_size < 50000:
                 raise RuntimeError(
                     "Blender exited but expected MP4 is missing or too small: " + str(scene_video) +
