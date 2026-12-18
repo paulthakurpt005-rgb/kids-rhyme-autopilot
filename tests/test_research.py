@@ -48,6 +48,25 @@ class TrendResearchTests(unittest.TestCase):
         self.assertIn(report["theme"], ("animals", "numbers"))
         self.assertEqual(len(extractor.queries), 3)
 
+    def test_missing_upload_date_is_not_misclassified_as_fresh(self):
+        class MissingDateExtractor:
+            def extract_info(self, url, download=False):
+                return {"entries": [{
+                    "id": "unknown-date",
+                    "title": "Trending Nursery Rhyme",
+                    "duration": 90,
+                    "view_count": 999999,
+                    "upload_date": None,
+                }]}
+
+        report = research_trends(
+            None, "IN", "nursery rhymes kids songs", 7, {},
+            yt_client=MissingDateExtractor(),
+            now=datetime(2026, 12, 19, tzinfo=timezone.utc),
+        )
+        self.assertEqual(report["videos_analyzed"], 0)
+        self.assertEqual(report["source"], "fallback-rotation")
+
     def test_search_failure_uses_safe_fallback(self):
         class BrokenExtractor:
             def extract_info(self, *args, **kwargs):
