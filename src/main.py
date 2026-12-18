@@ -40,10 +40,12 @@ def main():
             f"videos={trends['videos_analyzed']}; theme={theme}; "
             f"channels={len(trends.get('top_channels', []))}"
         )
-        if trends.get("research_error"):
-            print(f"RESEARCH WARNING: {trends['research_error']}")
-        if args.require_live_research and trends["source"] != "youtube-public-search":
-            print("RESEARCH FAILED: live public YouTube results were not available; no trend claim will be made.")
+        for error in trends.get("research_errors", []):
+            print(f"RESEARCH SOURCE WARNING: {error}")
+        youtube_live = trends.get("source_coverage", {}).get("youtube_public_search", {}).get("videos", 0) > 0
+        niche_rss_live = trends.get("source_coverage", {}).get("google_trends_rss", {}).get("nursery_relevant_items", 0) > 0
+        if args.require_live_research and not (youtube_live or niche_rss_live):
+            print("RESEARCH FAILED: no live nursery-rhyme-specific evidence was found. Generic Google trends and rotating themes do not count.")
             return 2
         return 0
     style="3d"
