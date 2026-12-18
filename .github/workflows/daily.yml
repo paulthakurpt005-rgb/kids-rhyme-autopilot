@@ -1,34 +1,32 @@
 name: Kids Rhyme Autopilot
 
+# Scheduled production is intentionally paused during the rebuild.
+# This workflow is manual preview-only; publishing is hard-disabled here.
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Render previews only; do not upload'
+        description: 'Preview only (publishing is disabled)'
         required: true
         type: boolean
         default: true
-  schedule:
-    - cron: '30 1 * * *' # 07:00 Asia/Kolkata (UTC+5:30)
 
 permissions:
   contents: write
 
 concurrency:
-  group: kids-rhyme-daily
+  group: kids-rhyme-rebuild-preview
   cancel-in-progress: false
 
 jobs:
   produce:
+    if: ${{ inputs.dry_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-      ENABLE_PUBLISH: ${{ vars.ENABLE_PUBLISH || 'false' }}
-      FORCE_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      ENABLE_PUBLISH: 'false'
+      FORCE_DRY_RUN: 'true'
       PYTHONUNBUFFERED: '1'
     steps:
       - name: Checkout
@@ -49,21 +47,13 @@ jobs:
           ffmpeg -version | head -n 1
           espeak-ng --voices | head -n 8
           blender --version | head -n 1
-      - name: Generate bilingual videos
-        run: python -m src.main ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
-      - name: Save rotation state
-        if: always()
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add state/state.json
-          git diff --cached --quiet || git commit -m 'Update automation state [skip ci]'
-          git push
-      - name: Upload generated previews and report
+      - name: Generate preview candidates
+        run: python -m src.main --dry-run
+      - name: Upload preview artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kids-rhyme-output-${{ github.run_number }}
+          name: kids-rhyme-preview-${{ github.run_number }}
           path: output/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
