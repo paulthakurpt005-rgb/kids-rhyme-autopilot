@@ -29,12 +29,11 @@ def main():
     state_path=ROOT/"state/state.json"; state=load_state(state_path)
     trends=research_trends(os.getenv("YOUTUBE_API_KEY"),cfg.get("region","IN"),cfg.get("trend_query","nursery rhymes"),int(cfg.get("trend_lookback_days",7)),state)
     theme=args.force_theme or trends["theme"]
-    style_cycle=cfg.get("style_rotation",["2d","3d"]); style=style_cycle[int(state.get("style_cursor",0))%len(style_cycle)]
-    state["style_cursor"]=int(state.get("style_cursor",0))+1
-    style_used=style
-    print(f"Selected theme={theme}; research={trends['source']}; visual style={style}")
-    if style=="3d" and not shutil.which("blender"):
-        print("Blender not installed; falling back to 2D for this run."); style_used="2d-fallback"
+    style="3d"
+    style_used="3d-animated"
+    if not shutil.which("blender"):
+        raise RuntimeError("Blender is required. 2D fallback is disabled; no video will be produced.")
+    print(f"Selected theme={theme}; research={trends['source']}; visual style=3d-animated")
     total=0; publish= os.getenv("ENABLE_PUBLISH","false").lower()=="true" and not args.dry_run and os.getenv("FORCE_DRY_RUN","false").lower()!="true"
     if publish and not os.getenv("YOUTUBE_REFRESH_TOKEN"):
         raise RuntimeError("Publishing requested but YouTube OAuth secrets are missing. Disable ENABLE_PUBLISH.")
@@ -46,19 +45,19 @@ def main():
             fps=int(cfg.get("fps",12))
             name=f"{datetime.now(timezone.utc).strftime('%Y%m%d')}_{lang}_{fmt}_{theme}"
             folder=outroot/name; folder.mkdir(parents=True,exist_ok=True)
-            art=folder/"art.png"
-            if style=="3d" and shutil.which("blender"):
-                script=ROOT/"src/blender_scene.py"
-                try: subprocess.run(["blender","-b","-noaudio","--python",str(script),"--",str(art),theme,song["title"]],check=True,timeout=240,capture_output=True)
-                except Exception as exc:
-                    print(f"3D render failed, using 2D fallback: {exc}"); make_art(theme,song["title"],"2d",art,1280,720); style_used="2d-fallback"
-            else: make_art(theme,song["title"],"2d",art,1280,720)
-            # Shorts use a portrait crop from the generated artwork.
+            scene_video=folder/"scene.mp4"
+            script=ROOT/"src/blender_scene.py"
+            subprocess.run(
+                ["blender","-b","--python",str(script),"--",str(scene_video),theme,song["title"],
+                 str(width),str(height),str(fps),str(seconds)],
+                check=True,timeout=3300,capture_output=True,text=True
+            )
             thumb=folder/"thumbnail.jpg"
-            make_thumbnail(art,thumb)  # keep a landscape thumbnail even for vertical Shorts
-            if fmt=="short":
-                from PIL import Image
-                im=Image.open(art).convert("RGB"); w,h=im.size; crop=im.crop((w*.22,0,w*.78,h)).resize((720,1280)); crop.save(art)
+            subprocess.run(
+                ["ffmpeg","-y","-hide_banner","-loglevel","error","-ss",str(min(2.0,seconds/4)),
+                 "-i",str(scene_video),"-frames:v","1","-vf",f"scale={width}:{height}",str(thumb)],
+                check=True,capture_output=True,text=True
+            )
             audio=folder/"audio.wav"
             voice=cfg.get("voice_en","en-us") if lang=="en" else cfg.get("voice_hi","hi")
             text=song["lyrics"]
@@ -66,7 +65,7 @@ def main():
             if fmt=="long": text=(text+"\n"+"\n".join(song["chorus"]))*3
             make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)))
             video=folder/"video.mp4"
-            render_video(art,audio,song["lines"]+song["chorus"],video,seconds,width,height,fps)
+            render_video(scene_video,audio,song["lines"]+song["chorus"],video,seconds,width,height,fps)
             quality=validate_video(video,seconds,visual_style=style_used,expected_width=width,expected_height=height)
             metadata={"title":f"{song['title']} | Kids Nursery Rhyme | {lang.upper()}","description":song["description"]+"\n\nOriginal lyrics and original synthesized accompaniment. Created for preschool sing-along learning.\n#nurseryrhymes #kidssongs #preschool",
                        "theme":theme,"language":lang,"format":fmt,"visual_style":style_used,"duration_seconds":seconds,"quality_check":quality,
