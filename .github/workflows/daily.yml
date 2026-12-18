@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Run one 12-second English 3D smoke test (publishing is disabled)'
+        description: 'Run a technical 12-second 3D renderer diagnostic only; not a finished kids song'
         required: true
         type: boolean
         default: true
