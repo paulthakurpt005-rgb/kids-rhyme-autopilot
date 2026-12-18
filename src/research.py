@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import json
 import math
 import re
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 KEYWORDS = {
@@ -12,7 +16,6 @@ KEYWORDS = {
     "vehicles": ["car", "train", "bus", "truck", "vehicle", "tractor", "गाड़ी", "रेल", "बस", "ट्रक"],
     "nature": ["garden", "flower", "tree", "butterfly", "nature", "bee", "फूल", "तितली", "पेड़", "बगीचा"],
 }
-
 SEARCH_QUERIES = (
     ("nursery rhymes kids songs", "en"),
     ("preschool songs nursery rhymes", "en"),
@@ -20,8 +23,14 @@ SEARCH_QUERIES = (
     ("nursery rhyme shorts kids songs", "en"),
     ("Hindi nursery rhymes balgeet बच्चों के गाने", "hi"),
 )
+NURSERY_TERMS = (
+    "nursery", "rhyme", "rhymes", "kids song", "kids songs", "children song",
+    "children's song", "preschool", "balgeet", "बालगीत", "बच्चों के गाने",
+    "बच्चों का गाना", "लोरी", "poem for kids", "cartoon song",
+)
 MIN_DURATION_SECONDS = 20
 MAX_DURATION_SECONDS = 600
+GOOGLE_TRENDS_RSS = "https://trends.google.com/trending/rss?geo={region}"
 
 
 def _duration_seconds(value) -> int:
@@ -43,6 +52,8 @@ def _published_age_days(value, now: datetime) -> float:
             published = datetime.fromtimestamp(value, tz=timezone.utc)
         else:
             published = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if published.tzinfo is None:
+            published = published.replace(tzinfo=timezone.utc)
         return max(1.0, (now - published).total_seconds() / 86400)
     except (AttributeError, TypeError, ValueError, OverflowError):
         return float("inf")
@@ -59,17 +70,72 @@ def _trend_score(video: dict) -> float:
     return math.log1p(views_per_day)
 
 
+def _local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].split(":")[-1]
+
+
+def _child_text(element, wanted: str) -> str:
+    for child in element.iter():
+        if _local_name(child.tag) == wanted and child.text:
+            return child.text.strip()
+    return ""
+
+
+def _fetch_google_trends(region: str = "IN", opener=None) -> dict:
+    """Read Google's public country Trending Now RSS; no key, cookies or billing."""
+    opener = opener or urllib.request.urlopen
+    url = GOOGLE_TRENDS_RSS.format(region=re.sub(r"[^A-Z]", "", region.upper())[:2] or "IN")
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "KidsRhymeTrendResearch/1.0 (+https://github.com/)"},
+    )
+    with opener(request, timeout=20) as response:
+        payload = response.read()
+    root = ET.fromstring(payload)
+    entries = []
+    for item in root.iter():
+        if _local_name(item.tag) != "item":
+            continue
+        title = _child_text(item, "title")
+        if not title:
+            continue
+        traffic = _child_text(item, "approx_traffic")
+        published = _child_text(item, "pubDate")
+        related = []
+        for child in item.iter():
+            name = _local_name(child.tag)
+            if name in {"news_item_title", "query"} and child.text:
+                related.append(child.text.strip())
+        text_blob = " ".join([title] + related)
+        matched_terms = [term for term in NURSERY_TERMS if term.casefold() in text_blob.casefold()]
+        entries.append({
+            "title": title,
+            "approx_traffic": traffic,
+            "published_at": published,
+            "related_headlines": related[:5],
+            "nursery_relevant": bool(matched_terms),
+            "matched_terms": matched_terms,
+            "themes": _classify(text_blob),
+        })
+    relevant = [item for item in entries if item["nursery_relevant"]]
+    return {
+        "status": "ok",
+        "region": region.upper(),
+        "feed_url": url,
+        "items_found": len(entries),
+        "relevant_items": len(relevant),
+        "items": entries[:20],
+        "relevant_items_detail": relevant[:10],
+    }
+
+
 def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=None) -> list[dict]:
-    """Search public YouTube results via yt-dlp; no Google API key or billing."""
+    """Search public YouTube results via yt-dlp; metadata only, no downloads."""
     if extractor is None:
         import yt_dlp
         extractor = yt_dlp.YoutubeDL({
-            "quiet": True,
-            "no_warnings": True,
-            "skip_download": True,
-            "ignoreerrors": True,
-            "socket_timeout": 15,
-            "retries": 1,
+            "quiet": True, "no_warnings": True, "skip_download": True,
+            "ignoreerrors": True, "socket_timeout": 15, "retries": 1,
             "extractor_retries": 1,
         })
 
@@ -78,8 +144,13 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
         queries.append((query, "en"))
 
     found: dict[str, dict] = {}
+    errors = []
     for search_term, language in queries:
-        result = extractor.extract_info(f"ytsearch15:{search_term}", download=False)
+        try:
+            result = extractor.extract_info(f"ytsearch15:{search_term}", download=False)
+        except Exception as exc:
+            errors.append(f"{search_term}: {type(exc).__name__}: {exc}")
+            continue
         for item in (result or {}).get("entries", []) or []:
             if not item:
                 continue
@@ -90,7 +161,6 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
             if not MIN_DURATION_SECONDS <= duration <= MAX_DURATION_SECONDS:
                 continue
             upload_date = item.get("upload_date")
-            # Missing dates are unknown, not fresh. Exclude them from velocity ranking.
             if not upload_date:
                 continue
             age_days = _published_age_days(upload_date, now)
@@ -100,27 +170,21 @@ def _collect_videos(query: str, lookback_days: int, now: datetime, extractor=Non
             title = item.get("title") or ""
             description = item.get("description") or ""
             video = {
-                "video_id": video_id,
-                "search_language": language,
+                "video_id": video_id, "search_language": language,
                 "format": "short" if duration <= 60 else "long",
-                "title": title,
-                "channel": item.get("channel") or item.get("uploader") or "",
-                "published_at": upload_date or "",
-                "duration_seconds": duration,
-                "views": views,
-                "likes": int(item.get("like_count") or 0),
+                "title": title, "channel": item.get("channel") or item.get("uploader") or "",
+                "published_at": upload_date, "duration_seconds": duration,
+                "views": views, "likes": int(item.get("like_count") or 0),
                 "comments": int(item.get("comment_count") or 0),
                 "age_days": round(age_days, 2),
                 "themes": _classify(title + " " + description[:1200]),
             }
             video["views_per_day"] = round(views / age_days, 1)
-            video["engagement_rate"] = round(
-                (video["likes"] + video["comments"]) / max(1, views), 4
-            )
+            video["engagement_rate"] = round((video["likes"] + video["comments"]) / max(1, views), 4)
             video["trend_score"] = round(_trend_score(video), 4)
             found[video_id] = video
-
-    return sorted(found.values(), key=lambda item: item["trend_score"], reverse=True)
+    videos = sorted(found.values(), key=lambda item: item["trend_score"], reverse=True)
+    return videos, errors
 
 
 def research_trends(
@@ -131,18 +195,30 @@ def research_trends(
     state: dict | None = None,
     *,
     yt_client=None,
+    trends_fetcher=None,
     now: datetime | None = None,
 ) -> dict:
-    """Rank public nursery-rhyme search metadata; no API key, billing, or downloads."""
+    """Combine YouTube video evidence with Google's public trends RSS context."""
     now = now or datetime.now(timezone.utc)
     state = state if state is not None else {}
-    error = None
+    youtube_error = None
     try:
-        videos = _collect_videos(query, lookback_days, now, extractor=yt_client)
+        videos, youtube_errors = _collect_videos(query, lookback_days, now, extractor=yt_client)
+        if youtube_errors:
+            youtube_error = " | ".join(youtube_errors[:5])
     except Exception as exc:
         videos = []
-        error = f"{type(exc).__name__}: {exc}"
-        print(f"Public YouTube trend search unavailable; using safe theme fallback: {error}")
+        youtube_error = f"{type(exc).__name__}: {exc}"
+
+    google_error = None
+    try:
+        google_trends = (trends_fetcher or _fetch_google_trends)(region)
+    except Exception as exc:
+        google_trends = {
+            "status": "unavailable", "region": region, "items_found": 0,
+            "relevant_items": 0, "items": [], "relevant_items_detail": [],
+        }
+        google_error = f"{type(exc).__name__}: {exc}"
 
     theme_stats = {
         theme: {"videos": 0, "views": 0, "views_per_day": 0.0,
@@ -163,52 +239,31 @@ def research_trends(
             for key in ("views_per_day", "average_engagement_rate", "trend_score"):
                 stats[key] = round(stats[key] / count, 4)
 
-    # Aggregate channel-level and format-level evidence so one viral outlier
-    # does not masquerade as broad competitor momentum.
     channel_buckets: dict[str, list[dict]] = {}
     format_buckets: dict[str, list[dict]] = {"short": [], "long": []}
     for video in videos:
-        channel = video.get("channel") or "Unknown channel"
-        channel_buckets.setdefault(channel, []).append(video)
+        channel_buckets.setdefault(video.get("channel") or "Unknown channel", []).append(video)
         format_buckets[video["format"]].append(video)
-
     top_channels = []
     for channel, items in channel_buckets.items():
         top_channels.append({
-            "channel": channel,
-            "videos_found": len(items),
+            "channel": channel, "videos_found": len(items),
             "total_views": sum(item["views"] for item in items),
-            "average_views_per_day": round(
-                sum(item["views_per_day"] for item in items) / len(items), 1
-            ),
-            "average_engagement_rate": round(
-                sum(item["engagement_rate"] for item in items) / len(items), 4
-            ),
-            "themes": sorted({
-                theme for item in items for theme in item["themes"]
-            }),
+            "average_views_per_day": round(sum(item["views_per_day"] for item in items) / len(items), 1),
+            "average_engagement_rate": round(sum(item["engagement_rate"] for item in items) / len(items), 4),
+            "themes": sorted({theme for item in items for theme in item["themes"]}),
         })
-    top_channels.sort(
-        key=lambda item: (item["average_views_per_day"], item["videos_found"]),
-        reverse=True,
-    )
-
+    top_channels.sort(key=lambda item: (item["average_views_per_day"], item["videos_found"]), reverse=True)
     format_stats = {
         name: {
             "videos": len(items),
-            "average_views_per_day": round(
-                sum(item["views_per_day"] for item in items) / len(items), 1
-            ) if items else 0.0,
-            "average_engagement_rate": round(
-                sum(item["engagement_rate"] for item in items) / len(items), 4
-            ) if items else 0.0,
-        }
-        for name, items in format_buckets.items()
+            "average_views_per_day": round(sum(item["views_per_day"] for item in items) / len(items), 1) if items else 0.0,
+            "average_engagement_rate": round(sum(item["engagement_rate"] for item in items) / len(items), 4) if items else 0.0,
+        } for name, items in format_buckets.items()
     }
 
     performance = state.get("theme_performance", {})
-    proven = {key: float(value.get("average_views", 0))
-              for key, value in performance.items()
+    proven = {key: float(value.get("average_views", 0)) for key, value in performance.items()
               if key in KEYWORDS and int(value.get("videos", 0)) > 0}
     cursor = int(state.get("theme_cursor", 0))
     trend_themes = [key for key, value in theme_stats.items() if value["videos"]]
@@ -218,31 +273,36 @@ def research_trends(
             theme_stats[key]["videos"], proven.get(key, 0)))
         source = "youtube-public-search"
         confidence = "medium" if len(videos) >= 10 else "low"
+        theme_basis = "recent YouTube video metadata"
     else:
         theme = list(KEYWORDS)[cursor % len(KEYWORDS)]
-        source = "fallback-rotation"
+        source = "google-trends-rss-context" if google_trends.get("status") == "ok" else "fallback-rotation"
         confidence = "none"
-
+        theme_basis = "rotation only; no nursery-rhyme trend evidence"
     state["theme_cursor"] = cursor + 1
+
+    google_relevant = google_trends.get("relevant_items_detail", [])
+    report_errors = [item for item in (youtube_error, google_error) if item]
     return {
-        "theme": theme,
-        "source": source,
-        "confidence": confidence,
-        "region": region,
-        "lookback_days": lookback_days,
+        "theme": theme, "theme_basis": theme_basis, "source": source,
+        "confidence": confidence, "region": region, "lookback_days": lookback_days,
         "queries": [term for term, _ in SEARCH_QUERIES] +
                    ([query] if query and query.casefold() not in {q.casefold() for q, _ in SEARCH_QUERIES} else []),
-        "videos_analyzed": len(videos),
-        "theme_stats": theme_stats,
-        "format_stats": format_stats,
-        "top_channels": top_channels[:10],
+        "source_coverage": {
+            "youtube_public_search": {"status": "ok" if videos else "blocked_or_no_results", "videos": len(videos), "error": youtube_error},
+            "google_trends_rss": {"status": google_trends.get("status"), "items": google_trends.get("items_found", 0),
+                                  "nursery_relevant_items": len(google_relevant), "error": google_error},
+        },
+        "videos_analyzed": len(videos), "theme_stats": theme_stats,
+        "format_stats": format_stats, "top_channels": top_channels[:10],
+        "google_trends_context": google_trends.get("items", [])[:20],
+        "nursery_relevant_search_trends": google_relevant,
         "top_videos": [
             {key: video[key] for key in (
                 "video_id", "title", "channel", "search_language", "format",
                 "published_at", "duration_seconds", "views", "likes", "comments",
-                "views_per_day", "engagement_rate",
-                "trend_score", "themes")}
+                "views_per_day", "engagement_rate", "trend_score", "themes")}
             for video in videos[:15]
         ],
-        "research_error": error,
+        "research_errors": report_errors,
     }
