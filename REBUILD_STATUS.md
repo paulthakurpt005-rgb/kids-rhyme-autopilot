@@ -16,6 +16,14 @@
 - If YouTube is blocked and Google RSS has no relevant children's-content terms, the chosen theme is labelled as rotation, confidence is none, and source coverage/errors are included in the report.
 - The report never labels a fallback theme as a trend. Routine research diagnostics record source failures without treating an external outage as a unit-test/code failure; strict `--require-live-research` remains an opt-in gate only.
 
+## Expanded trend and creative systems
+- Research adapters now include YouTube public metadata (subject to bot blocking), Google Trends RSS, Google News RSS, Bing News RSS, and Reddit public-search RSS.
+- Reddit is only a public discussion signal; Bing/Google News are editorial context. None is treated as YouTube performance or children's audience analytics.
+- TikTok and Instagram remain explicitly unavailable without a compliant public data source or authorized access. No login scraping or anti-bot evasion is used.
+- YouTube CAPTCHA/bot challenge/429 stops further YouTube search attempts in that run.
+- Creative brief generation now provides a premise, unique signature, three character candidates, story beats, shot/editing direction, music and sound-design direction. Recent character choices are rotated using the existing state file.
+- Cross-run no-repeat guarantees require retaining a small novelty history. Fresh stateless GitHub runners do not retain local state automatically.
+ 
 ## Verified capability vs prototype
 - Blender creates a real animated MP4, but current characters are primitive procedural mascots with simple repeated bounce/wave motion.
 - Audio currently uses eSpeak spoken narration and a basic synthesized tone pattern. It is not a sung nursery-rhyme performance.
