@@ -93,9 +93,9 @@ def build_preflight(root: Path = ROOT) -> dict:
         "publishing_disabled": publishing_disabled,
         "scheduled_automation_enabled": False,
         "owner_actions": [
-            "Provision a free Kaggle Notebook GPU runtime (phone verification is required for GPU access; no payment card is documented as required).",
-            "Run the ACE-Step 1.5 XL/Turbo benchmark in Kaggle; verify actual GPU, VRAM, model load, API health, and English/Hindi outputs before connecting the runtime.",
-            "Kaggle sessions are temporary and quota-limited; do not treat a notebook as a permanent API server. Keep any Kaggle token or YouTube OAuth secret out of Git.",
+            "Open kaggle/ace_step_setup.ipynb using the one-click import link in kaggle/README.md; enable Internet and a free GPU only.",
+            "Run the notebook to verify actual GPU, VRAM, model installation, API health, and one English plus one Hindi output. Human-listen before approval.",
+            "Kaggle sessions are temporary and quota-limited; do not treat a notebook as a permanent API server. Keep all Kaggle and YouTube credentials out of Git.",
             "Do not add billing, payment cards, paid API keys, hosted API tokens, or enable public publishing.",
         ],
         "note": (
