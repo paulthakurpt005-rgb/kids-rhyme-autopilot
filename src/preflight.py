@@ -72,6 +72,7 @@ def build_preflight(root: Path = ROOT) -> dict:
         "ffmpeg_available": ffmpeg,
         "audio_engine_config": config.get("audio_engine"),
         "approved_full_song_engine_integrated": bool(APPROVED_SONG_ENGINE),
+        "audio_engine_ready": bool(APPROVED_SONG_ENGINE),
         "local_song_understanding_dependencies": clap_modules,
         "song_judge_ready": song_judge_ready,
         "render_prerequisites": render_prerequisites,
