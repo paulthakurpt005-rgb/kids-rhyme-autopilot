@@ -22,7 +22,7 @@ Kaggle's own documentation: https://www.kaggle.com/docs/notebooks and https://ww
 
 ## Automated re-runs
 
-The repository includes a manual GitHub Actions workflow named **Kaggle music benchmark**. It can push the notebook to a private Kaggle kernel, run it, and collect the MP3 outputs as a GitHub Actions artifact. To use it later:
+A manual GitHub Actions workflow named **Kaggle music benchmark** is staged on the rebuild branch. Because this branch is intentionally not merged into the repository's default branch, GitHub may not show that workflow in the Actions menu yet. Do not merge the rebuild branch just to enable it. The workflow is ready for later activation after a deliberate branch review. It can then push the notebook to a private Kaggle kernel, run it, and collect the MP3 outputs as a GitHub Actions artifact. For the first benchmark, use the direct Kaggle import/run steps above.
 
 1. Import and save the notebook once under your Kaggle account so that your account has accepted Kaggle's notebook terms.
 2. In GitHub repository Settings → Secrets and variables → Actions, add:
