@@ -1,6 +1,6 @@
 # Owner setup checklist — Kids Rhyme Autopilot
 
-Last verified: 2026-12-20
+Last verified: 2026-12-20 (Kaggle free-compute route researched)
 
 ## Current state
 - Owner has approved the generated English and Hindi ACE-Step v1.5 XL sample tracks for sound/creative quality.
@@ -13,7 +13,7 @@ Last verified: 2026-12-20
 - Publishing and production approval remain disabled; no daily schedule is enabled.
 
 ## Remaining build work
-1. Provide a suitable self-hosted computer/runner for the open-source ACE-Step 1.5 API. Benchmark an exact pinned model and record runtime, memory and output quality. The browser service is not an unattended API workflow and must not be automated or scraped.
+1. Use Kaggle Notebooks as the first free GPU candidate; see FREE_COMPUTE_OPTIONS.md.
 2. Configure `ACESTEP_API_URL` in the runtime environment that can reach the self-hosted API. Optional `ACESTEP_API_KEY` and `ACESTEP_MODEL` must be kept as environment secrets, never committed.
 3. Enable generation only if the local service runs within zero-cost compute limits and passes English and Hindi checks. Do not use separately billed APIs, payment details, trials or cloud billing.
 4. Replace the procedural Blender mascots with properly licensed rigged characters, expressive animation, scene changes and lyric-synced acting.
