@@ -17,6 +17,7 @@ project:
   production_approved: false
   require_sung_vocals: true
   audio_engine: blocked-no-approved-singing-engine
+  song_audio_human_approved: false
   long_duration_seconds: 150
   short_duration_seconds: 35
   fps: 24
