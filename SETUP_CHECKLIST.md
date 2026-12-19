@@ -4,8 +4,9 @@ Last verified: 2026-12-20 (Kaggle free-compute route researched)
 
 ## Current state
 - Owner has approved the generated English and Hindi ACE-Step v1.5 XL sample tracks for sound/creative quality.
-- A self-hosted ACE-Step 1.5 REST API client is integrated (`src/acestep_client.py`), wired into `src/audio.py` and `src/main.py`, and accepts English/Hindi lyrics plus creative music direction. It downloads generated MP3 and converts to pipeline WAV.
-- This is API-client integration only. The model server is not installed or benchmarked, and no API endpoint is configured in GitHub Actions.
+- A self-hosted ACE-Step 1.5 REST API client is integrated (`src/acestep_client.py`), wired into `src/audio.py` and `src/main.py`.
+- A pinned Kaggle GPU notebook is now in `kaggle/ace_step_setup.ipynb`. It installs the official model, starts the local API, and tests one English and one Hindi song.
+- A manual GitHub Actions workflow can submit the notebook to a private Kaggle kernel and collect its MP3 outputs. It requires the user's Kaggle API credentials as GitHub repository secrets.
 - Bilingual creative briefs, story beats, character rotation and public trend research are implemented.
 - Research-only GitHub Actions include unit tests and a machine-readable preflight report.
 - The eSpeak/tone fallback is retired, so spoken narration cannot silently become a "nursery rhyme".
@@ -22,10 +23,11 @@ Last verified: 2026-12-20 (Kaggle free-compute route researched)
 
 ## Owner actions completed
 - Opened the rebuild branch and setup checklist.
+- Added the Kaggle import notebook, setup instructions, and a manual Actions workflow for future Kaggle runs.
 - Generated and submitted two English sample tracks; owner said both were good.
 - Generated and submitted two Hindi sample tracks; owner said the generations were good.
 
-No further manual music samples are required at this stage. The next work is to provide and benchmark a self-hosted runtime, then develop the 3D animation pipeline.
+The user-approved English and Hindi hosted-site samples remain approved as creative references. The self-hosted Kaggle model is not yet tested; the next action is to run the new Kaggle notebook once and listen to its outputs. The 3D animation pipeline still needs a separate quality rebuild.
 
 ## Do not do these things
 - Do not enable `publish_enabled` or `production_approved`.
