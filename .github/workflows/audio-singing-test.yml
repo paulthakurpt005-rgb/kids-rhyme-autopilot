@@ -7,6 +7,7 @@ on:
     paths:
       - 'src/singing.py'
       - 'tests/test_singing.py'
+      - 'tests/test_audio.py'
       - 'requirements-singing.txt'
       - '.github/workflows/audio-singing-test.yml'
   workflow_dispatch:
@@ -42,7 +43,7 @@ jobs:
       - name: Install singing runtime
         run: python -m pip install --upgrade pip && pip install -r requirements-singing.txt
       - name: Run offline unit tests
-        run: python -m unittest tests.test_singing -v
+        run: python -m unittest tests.test_audio tests.test_singing -v
       - name: Generate English sung-audio prototype
         run: python -m src.singing --output output/english-singing-preview.wav --cache-dir .cache/scyllasband --seconds 18 --voice gwen
       - name: Upload audio prototype for listening review
