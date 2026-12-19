@@ -9,6 +9,7 @@ from .audio import make_audio
 from .visuals import render_video
 from .youtube import upload_video
 from .quality import validate_video
+from .song_quality import assess_song_audio
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -121,6 +122,23 @@ def main():
             # Repeat the original refrain for the longer episode; short gets one compact pass.
             if fmt=="long": text=(text+"\n"+"\n".join(song["chorus"]))*3
             make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)))
+            vocal_stem=folder/"vocal.wav"
+            instrumental_stem=folder/"instrumental.wav"
+            song_check=assess_song_audio(
+                audio,
+                vocal_path=vocal_stem if vocal_stem.exists() else None,
+                instrumental_path=instrumental_stem if instrumental_stem.exists() else None,
+                human_listening_approved=bool(cfg.get("song_audio_human_approved",False)),
+            )
+            (folder/"song_quality.json").write_text(
+                json.dumps(song_check,ensure_ascii=False,indent=2),encoding="utf-8"
+            )
+            if not song_check["production_approved"]:
+                raise RuntimeError(
+                    "SONG QUALITY REJECTED: this audio has not proven itself to be a publishable song. "
+                    f"Classification={song_check['classification']}; failed={song_check['failed_checks']}. "
+                    "Separate vocal/instrumental stems and human listening approval are required."
+                )
             video=folder/"video.mp4"
             render_video(scene_video,audio,song["lines"]+song["chorus"],video,seconds,width,height,fps)
             quality=validate_video(video,seconds,visual_style=style_used,expected_width=width,expected_height=height)
