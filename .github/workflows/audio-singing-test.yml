@@ -1,6 +1,14 @@
 name: English singing prototype test
 
 on:
+  push:
+    branches:
+      - rebuild/3d-only-quality-gates
+    paths:
+      - 'src/singing.py'
+      - 'tests/test_singing.py'
+      - 'requirements-singing.txt'
+      - '.github/workflows/audio-singing-test.yml'
   workflow_dispatch:
 
 permissions:
