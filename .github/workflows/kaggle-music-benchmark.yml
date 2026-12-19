@@ -1,0 +1,109 @@
+name: Kaggle music benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-kaggle-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KERNEL_ID: ${{ secrets.KAGGLE_USERNAME }}/anidastaan-ace-step-music-test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Kaggle credentials
+        shell: bash
+        run: |
+          if [[ -z "$KAGGLE_USERNAME" || -z "$KAGGLE_KEY" ]]; then
+            echo "::error::Add KAGGLE_USERNAME and KAGGLE_KEY in repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Configure Kaggle credentials
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.kaggle"
+          python - <<'PY'
+          import json, os
+          p = os.path.expanduser("~/.kaggle/kaggle.json")
+          with open(p, "w", encoding="utf-8") as f:
+              json.dump({"username": os.environ["KAGGLE_USERNAME"], "key": os.environ["KAGGLE_KEY"]}, f)
+          os.chmod(p, 0o600)
+          PY
+
+      - name: Prepare private free-GPU notebook
+        shell: bash
+        run: |
+          mkdir -p kaggle-run
+          cp kaggle/ace_step_setup.ipynb kaggle-run/ace_step_setup.ipynb
+          python - <<'PY'
+          import json, os
+          metadata = {
+              "id": os.environ["KERNEL_ID"],
+              "title": "AniDastaan ACE-Step Music Test",
+              "code_file": "ace_step_setup.ipynb",
+              "language": "python",
+              "kernel_type": "notebook",
+              "is_private": "true",
+              "enable_gpu": "true",
+              "enable_internet": "true",
+              "machine_shape": "NvidiaTeslaT4",
+              "dataset_sources": [],
+              "competition_sources": [],
+              "kernel_sources": [],
+              "model_sources": []
+          }
+          with open("kaggle-run/kernel-metadata.json", "w", encoding="utf-8") as f:
+              json.dump(metadata, f, indent=2)
+          PY
+
+      - name: Push and start Kaggle GPU job
+        run: kaggle kernels push -p kaggle-run --accelerator NvidiaTeslaT4 --timeout 21600
+
+      - name: Wait for Kaggle completion
+        shell: bash
+        run: |
+          completed=0
+          for attempt in $(seq 1 180); do
+            status="$(kaggle kernels status "$KERNEL_ID" 2>&1 || true)"
+            echo "Kaggle status check $attempt: $status"
+            if echo "$status" | grep -Eiq 'complete|success'; then
+              completed=1
+              break
+            fi
+            if echo "$status" | grep -Eiq 'error|failed|cancel'; then
+              echo "::error::Kaggle notebook did not complete successfully."
+              exit 1
+            fi
+            sleep 60
+          done
+          if [[ "$completed" -ne 1 ]]; then
+            echo "::error::Timed out waiting for Kaggle notebook."
+            exit 1
+          fi
+
+      - name: Download generated samples
+        run: |
+          mkdir -p kaggle-output
+          kaggle kernels output "$KERNEL_ID" -p kaggle-output --force
+          find kaggle-output -maxdepth 3 -type f -printf '%p (%s bytes)\n'
+
+      - name: Upload MP3s and diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anidastaan-ace-step-kaggle-output
+          path: |
+            kaggle-output/
+          if-no-files-found: warn
+          retention-days: 7
