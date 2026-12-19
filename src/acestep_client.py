@@ -88,8 +88,12 @@ def generate_song(*, lyrics: str, prompt: str, language: str, duration: int,
     if not files or not isinstance(files, list) or not files[0].get("file"):
         raise AceStepError(f"ACE-Step completed without an audio file: {result_item}")
     audio_url = urljoin(base, files[0]["file"])
+    audio_headers = {"Accept": "audio/*"}
+    api_key = os.getenv("ACESTEP_API_KEY")
+    if api_key:
+        audio_headers["Authorization"] = f"Bearer {api_key}"
     try:
-        with urlopen(Request(audio_url, headers={"Accept": "audio/*"}), timeout=180) as response:
+        with urlopen(Request(audio_url, headers=audio_headers), timeout=180) as response:
             content = response.read()
     except (HTTPError, URLError, TimeoutError) as exc:
         raise AceStepError(f"Could not download generated ACE-Step audio: {exc}") from exc
