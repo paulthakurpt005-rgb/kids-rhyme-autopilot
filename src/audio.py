@@ -4,10 +4,14 @@ from __future__ import annotations
 
 The former implementation used eSpeak narration and a basic tone pattern.
 That is not a nursery-rhyme song and must never be treated as production audio.
-Keep this guard until a full-song singing engine is available and has passed
-listening review.
+Keep this guard until a full-song singing engine is integrated and approved.
 """
+
 from pathlib import Path
+
+# This flag is deliberately code-controlled, not a config switch. It can only
+# become True when a real full-song backend replaces this stub and is tested.
+APPROVED_SONG_ENGINE = False
 
 
 class AudioBackendUnavailable(RuntimeError):
