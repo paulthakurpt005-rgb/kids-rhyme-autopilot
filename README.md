@@ -1,6 +1,6 @@
 # Kids Rhyme Autopilot — rebuild workspace
 
-This is a development workspace, **not a finished or production-ready children's video system**. The current renderer uses primitive procedural mascots and limited repeated motion; audio is eSpeak spoken narration over a basic synthesized tone pattern. It does not yet produce a proper sung nursery-rhyme performance. Do not publish its output.
+This is a development workspace, **not a finished or production-ready children's video system**. The current renderer uses primitive procedural mascots and limited repeated motion. The legacy eSpeak narration plus tone-pattern audio has been retired and the audio entry point now fails closed. No video render (including smoke tests) is allowed until a full-song engine produces natural sung vocals and a complete, prominent children's-music arrangement. Do not publish prototype output.
 
 ## Cost and privacy constraints
 - No paid APIs, subscriptions, trials, credit card, or cloud billing are part of the design.
@@ -15,7 +15,7 @@ The report includes per-source status, errors, number of YouTube videos analyzed
 
 ## Production readiness gates
 A technically valid MP4 is not necessarily a good children's song. A production candidate must pass independent gates:
-1. **Song/audio:** genuinely sung, intelligible English/Hindi vocals; original catchy melody; clear beat; child-friendly arrangement; no metallic spoken TTS masquerading as singing.
+1. **Song/audio:** genuinely sung, intelligible English/Hindi vocals; original catchy melody; clear beat; child-friendly arrangement; no metallic spoken TTS masquerading as singing. The previous eSpeak/tone backend is disabled. Scylla's Band remains an isolated experiment, not an approved production engine.
 2. **3D visuals:** expressive licensed characters, varied story-driven scenes, interaction, facial expressions, lip-sync and purposeful movement.
 3. **Creative quality:** original age-appropriate lyrics and story, memorable refrain and natural language.
 4. **Technical quality:** correct dimensions, frame rate, audio/video sync, no black/frozen frames, clipping, missing audio or corrupted output.
@@ -35,7 +35,7 @@ python -m unittest discover -s tests -v
 Trend tests use fake providers and do not require credentials. Passing unit tests do not prove that live external feeds will always be available.
 
 ## Zero-cost constraints
-Open-source software removes licence fees, not compute requirements. High-quality singing synthesis and detailed 3D animation may exceed free GitHub-hosted runner limits. Do not silently add a paid API, trial, billing account, or lower-quality fallback.
+Open-source software removes licence fees, not compute requirements. Full-song models such as HeartMuLa can generate vocals and accompaniment together, but its documented automated API requires a paid plan; its free website credits are not a documented unattended API. Local inference is GPU-oriented and has not been proven on the available runner. Do not silently add a paid API, trial, billing account, or lower-quality fallback. The pipeline stays blocked until a genuinely zero-cost and technically viable singer is validated.
 
 
 ## Expanded trend intelligence and creative novelty (rebuild branch)
