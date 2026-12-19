@@ -14,8 +14,8 @@ Last verified: 2026-12-20 (Kaggle free-compute route researched)
 
 ## Remaining build work
 1. Use Kaggle Notebooks as the first free GPU candidate; see FREE_COMPUTE_OPTIONS.md.
-2. Configure `ACESTEP_API_URL` in the runtime environment that can reach the self-hosted API. Optional `ACESTEP_API_KEY` and `ACESTEP_MODEL` must be kept as environment secrets, never committed.
-3. Enable generation only if the local service runs within zero-cost compute limits and passes English and Hindi checks. Do not use separately billed APIs, payment details, trials or cloud billing.
+2. Run the diagnostic and ACE-Step benchmark notebook before connecting it to the project. Confirm the actual GPU/VRAM, Python version, disk, model load, API health, and one short English plus one short Hindi output. Kaggle sessions are temporary and quota-limited; they are not a permanent API host.
+3. If the Kaggle benchmark succeeds, package the generation job inside a scheduled Kaggle notebook or trigger it with Kaggle's CLI/API. Store any Kaggle API token only as a secret. Do not use separately billed APIs, payment details, trials or cloud billing.
 4. Replace the procedural Blender mascots with properly licensed rigged characters, expressive animation, scene changes and lyric-synced acting.
 5. Test the full English/Hindi long/short pipeline. Keep rejected outputs private.
 6. Add controlled quality review and analytics. Only consider scheduled jobs after repeated good samples and verified free compute.
