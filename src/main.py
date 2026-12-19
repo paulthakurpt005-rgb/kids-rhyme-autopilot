@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 from .research import research_trends
 from .creative import make_song
-from .audio import make_audio, APPROVED_SONG_ENGINE
+from .audio import make_audio, audio_backend_configured
 from .song_understanding import classify_song_vs_speech
 from .visuals import render_video
 from .youtube import upload_video
@@ -55,7 +55,7 @@ def main():
             print("RESEARCH FAILED: no live nursery-rhyme-specific evidence was found. Generic Google trends and rotating themes do not count.")
             return 2
         return 0
-    if cfg.get("require_sung_vocals", True) and not APPROVED_SONG_ENGINE:
+    if cfg.get("require_sung_vocals", True) and not audio_backend_configured():
         raise RuntimeError(
             "RENDER BLOCKED: the repository has no integrated, approved full-song "
             "singing backend. Research and setup checks can run, but rendering must "
@@ -93,7 +93,7 @@ def main():
             text=song["lyrics"]
             # Repeat the original refrain for the longer episode; short gets one compact pass.
             if fmt=="long": text=(text+"\n"+"\n".join(song["chorus"]))*3
-            make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)))
+            make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)),\n                       prompt=song["editing_direction"]["music_direction"],language=lang)
             vocal_stem=folder/"vocal.wav"
             instrumental_stem=folder/"instrumental.wav"
             model_report=classify_song_vs_speech(audio)
