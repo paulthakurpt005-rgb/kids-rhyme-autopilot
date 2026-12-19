@@ -9,6 +9,7 @@ import shutil
 from pathlib import Path
 
 import yaml
+from .audio import APPROVED_SONG_ENGINE
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,17 +36,13 @@ def build_preflight(root: Path = ROOT) -> dict:
         "torch": _module_available("torch"),
         "transformers": _module_available("transformers"),
     }
-    audio_engine = config.get("audio_engine", "not-configured")
-    audio_engine_ready = audio_engine not in {
-        "blocked-no-approved-singing-engine", "", None
-    }
     publishing_disabled = not bool(config.get("publish_enabled", False))
     production_approved = bool(config.get("production_approved", False))
     vocals_required = bool(config.get("require_sung_vocals", True))
     research_ready = all(base_modules.values())
     song_judge_ready = all(clap_modules.values())
     render_prerequisites = {
-        "approved_full_song_engine_configured": audio_engine_ready,
+        "approved_full_song_engine_integrated": bool(APPROVED_SONG_ENGINE),
         "blender_installed": blender,
         "ffmpeg_installed": ffmpeg,
         "local_clap_dependencies_installed": song_judge_ready,
@@ -54,7 +51,7 @@ def build_preflight(root: Path = ROOT) -> dict:
     render_ready = all(
         render_prerequisites[key]
         for key in (
-            "approved_full_song_engine_configured",
+            "approved_full_song_engine_integrated",
             "blender_installed",
             "ffmpeg_installed",
             "local_clap_dependencies_installed",
@@ -63,17 +60,17 @@ def build_preflight(root: Path = ROOT) -> dict:
     production_ready = render_ready and production_approved
     return {
         "project": config.get("name", "kids-rhyme-autopilot"),
-        "branch_policy": "rebuild branch; do not merge to main before review",
+        "branch_policy": "work on rebuild branch; do not merge to main before review",
         "research_ready": research_ready,
         "research_dependencies": base_modules,
         "trend_research_sources_may_be_unavailable": True,
         "creative_briefs_available": True,
         "visual_mode": config.get("visual_style"),
-        "visual_renderer": "current procedural renderer is not approved for production",
+        "visual_renderer": "procedural prototype only; not approved for production",
         "blender_available": blender,
         "ffmpeg_available": ffmpeg,
-        "audio_engine": audio_engine,
-        "audio_engine_ready": audio_engine_ready,
+        "audio_engine_config": config.get("audio_engine"),
+        "approved_full_song_engine_integrated": bool(APPROVED_SONG_ENGINE),
         "local_song_understanding_dependencies": clap_modules,
         "song_judge_ready": song_judge_ready,
         "render_prerequisites": render_prerequisites,
@@ -86,7 +83,7 @@ def build_preflight(root: Path = ROOT) -> dict:
         "owner_actions": [
             "Validate one English and one Hindi song using the official ACE-Step 1.5 XL web interface; select that exact model and download MP3.",
             "Upload the test audio files in this conversation for listening review.",
-            "A computer with suitable compute is required to validate unattended local music generation; this Android phone cannot host the local model pipeline.",
+            "A computer with suitable compute is needed to validate unattended local music generation; an Android phone cannot host this local model pipeline.",
             "Do not add billing, payment cards, paid API keys, hosted API tokens, or enable public publishing.",
         ],
         "note": (
