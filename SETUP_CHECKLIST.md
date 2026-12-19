@@ -3,7 +3,9 @@
 Last verified: 2026-12-20
 
 ## Current state
-- Owner has approved the generated English and Hindi ACE-Step v1.5 XL sample tracks for sound/creative quality. This is a manual sample approval only; it does not establish an unattended generation API or local engine readiness.
+- Owner has approved the generated English and Hindi ACE-Step v1.5 XL sample tracks for sound/creative quality.
+- A self-hosted ACE-Step 1.5 REST API client is integrated (`src/acestep_client.py`), wired into `src/audio.py` and `src/main.py`, and accepts English/Hindi lyrics plus creative music direction. It downloads generated MP3 and converts to pipeline WAV.
+- This is API-client integration only. The model server is not installed or benchmarked, and no API endpoint is configured in GitHub Actions.
 - Bilingual creative briefs, story beats, character rotation and public trend research are implemented.
 - Research-only GitHub Actions include unit tests and a machine-readable preflight report.
 - The eSpeak/tone fallback is retired, so spoken narration cannot silently become a "nursery rhyme".
@@ -11,18 +13,19 @@ Last verified: 2026-12-20
 - Publishing and production approval remain disabled; no daily schedule is enabled.
 
 ## Remaining build work
-1. Benchmark a local ACE-Step CPU run with an exact pinned model; record runtime, memory and output quality. The browser service is not an unattended API workflow and must not be automated or scraped.
-2. Integrate the local generator only if it runs within zero-cost compute limits and passes English and Hindi checks. Do not use separately billed APIs, payment details, trials or cloud billing.
-3. Replace the procedural Blender mascots with properly licensed rigged characters, expressive animation, scene changes and lyric-synced acting.
-4. Test the full English/Hindi long/short pipeline. Keep rejected outputs private.
-5. Add controlled quality review and analytics. Only consider scheduled jobs after repeated good samples and verified free compute.
+1. Provide a suitable self-hosted computer/runner for the open-source ACE-Step 1.5 API. Benchmark an exact pinned model and record runtime, memory and output quality. The browser service is not an unattended API workflow and must not be automated or scraped.
+2. Configure `ACESTEP_API_URL` in the runtime environment that can reach the self-hosted API. Optional `ACESTEP_API_KEY` and `ACESTEP_MODEL` must be kept as environment secrets, never committed.
+3. Enable generation only if the local service runs within zero-cost compute limits and passes English and Hindi checks. Do not use separately billed APIs, payment details, trials or cloud billing.
+4. Replace the procedural Blender mascots with properly licensed rigged characters, expressive animation, scene changes and lyric-synced acting.
+5. Test the full English/Hindi long/short pipeline. Keep rejected outputs private.
+6. Add controlled quality review and analytics. Only consider scheduled jobs after repeated good samples and verified free compute.
 
 ## Owner actions completed
 - Opened the rebuild branch and setup checklist.
 - Generated and submitted two English sample tracks; owner said both were good.
 - Generated and submitted two Hindi sample tracks; owner said the generations were good.
 
-No further manual music samples are required at this stage. The next work is repository-side: benchmark the local generation path and develop the 3D animation pipeline.
+No further manual music samples are required at this stage. The next work is to provide and benchmark a self-hosted runtime, then develop the 3D animation pipeline.
 
 ## Do not do these things
 - Do not enable `publish_enabled` or `production_approved`.
