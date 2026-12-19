@@ -32,5 +32,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install numeric dependency
+        run: python -m pip install numpy==2.2.3
       - name: Run song-vs-speech quality gate tests
         run: python -m unittest tests.test_audio tests.test_song_quality -v
