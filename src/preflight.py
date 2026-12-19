@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 
 import yaml
-from .audio import APPROVED_SONG_ENGINE
+from .audio import audio_backend_configured
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,9 +41,11 @@ def build_preflight(root: Path = ROOT) -> dict:
     vocals_required = bool(config.get("require_sung_vocals", True))
     research_ready = all(base_modules.values())
     song_judge_ready = all(clap_modules.values())
+    ace_api_configured = audio_backend_configured()
     render_prerequisites = {
-        "approved_full_song_engine_integrated": bool(APPROVED_SONG_ENGINE),
-        "audio_engine_ready": bool(APPROVED_SONG_ENGINE),
+        "self_hosted_acestep_api_configured": ace_api_configured,
+        "approved_full_song_engine_integrated": False,
+        "audio_engine_ready": ace_api_configured,
         "blender_installed": blender,
         "ffmpeg_installed": ffmpeg,
         "local_clap_dependencies_installed": song_judge_ready,
@@ -52,7 +54,7 @@ def build_preflight(root: Path = ROOT) -> dict:
     render_ready = all(
         render_prerequisites[key]
         for key in (
-            "approved_full_song_engine_integrated",
+            "self_hosted_acestep_api_configured",
             "blender_installed",
             "ffmpeg_installed",
             "local_clap_dependencies_installed",
@@ -71,8 +73,9 @@ def build_preflight(root: Path = ROOT) -> dict:
         "blender_available": blender,
         "ffmpeg_available": ffmpeg,
         "audio_engine_config": config.get("audio_engine"),
-        "approved_full_song_engine_integrated": bool(APPROVED_SONG_ENGINE),
-        "audio_engine_ready": bool(APPROVED_SONG_ENGINE),
+        "approved_full_song_engine_integrated": False,
+        "self_hosted_acestep_api_configured": ace_api_configured,
+        "audio_engine_ready": ace_api_configured,
         "local_song_understanding_dependencies": clap_modules,
         "song_judge_ready": song_judge_ready,
         "render_prerequisites": render_prerequisites,
