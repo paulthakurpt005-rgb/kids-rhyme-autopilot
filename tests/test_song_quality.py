@@ -23,7 +23,9 @@ class SongQualityTests(unittest.TestCase):
         phase=2*np.pi*np.cumsum(freq)/rate; beatpos=np.mod(t,.5)
         x=.16*np.sin(phase)+.10*np.sin(2*np.pi*70*t)*np.exp(-beatpos*28)+.06*np.sin(2*np.pi*392*t)+.04*np.sin(2*np.pi*494*t)
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/"song.wav"; write_wav(p,x); r=assess_song_audio(p)
+            p=Path(d)/"song.wav"; v=Path(d)/"vocal.wav"; i=Path(d)/"instrumental.wav"
+            write_wav(p,x); write_wav(v,.16*np.sin(phase)); write_wav(i,.10*np.sin(2*np.pi*70*t)*np.exp(-beatpos*28)+.06*np.sin(2*np.pi*392*t)+.04*np.sin(2*np.pi*494*t))
+            r=assess_song_audio(p,vocal_path=v,instrumental_path=i)
             self.assertTrue(r["objective_checks_passed"],r["failed_checks"])
             self.assertEqual(r["classification"],"song_candidate_needs_human_review")
             self.assertFalse(r["production_approved"])
