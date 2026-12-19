@@ -94,7 +94,8 @@ def main():
             text=song["lyrics"]
             # Repeat the original refrain for the longer episode; short gets one compact pass.
             if fmt=="long": text=(text+"\n"+"\n".join(song["chorus"]))*3
-            make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)),\n                       prompt=song["editing_direction"]["music_direction"],language=lang)
+            make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)),
+                       prompt=song["editing_direction"]["music_direction"],language=lang)
             vocal_stem=folder/"vocal.wav"
             instrumental_stem=folder/"instrumental.wav"
             model_report=classify_song_vs_speech(audio)
