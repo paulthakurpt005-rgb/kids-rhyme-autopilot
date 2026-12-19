@@ -86,9 +86,9 @@ def build_preflight(root: Path = ROOT) -> dict:
         "publishing_disabled": publishing_disabled,
         "scheduled_automation_enabled": False,
         "owner_actions": [
-            "Validate one English and one Hindi song using the official ACE-Step 1.5 XL web interface; select that exact model and download MP3.",
-            "Upload the test audio files in this conversation for listening review.",
-            "A computer with suitable compute is needed to validate unattended local music generation; an Android phone cannot host this local model pipeline.",
+            "Run a self-hosted ACE-Step 1.5 API on a suitable computer or runner; the browser website is not an unattended API.",
+            "Set ACESTEP_API_URL only in the runtime environment that can reach the local API; keep any API key out of Git.",
+            "Benchmark runtime, memory and complete English/Hindi song quality before enabling the production pipeline; Android phone alone cannot host this model.",
             "Do not add billing, payment cards, paid API keys, hosted API tokens, or enable public publishing.",
         ],
         "note": (
