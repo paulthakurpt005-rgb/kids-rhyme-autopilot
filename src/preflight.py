@@ -42,10 +42,16 @@ def build_preflight(root: Path = ROOT) -> dict:
     research_ready = all(base_modules.values())
     song_judge_ready = all(clap_modules.values())
     ace_api_configured = audio_backend_configured()
+    # The client code is integrated, but no cloud runtime has yet been
+    # provisioned or benchmarked. An environment URL alone is not proof
+    # that the model server is healthy or that the selected model fits.
+    model_server_benchmarked = False
     render_prerequisites = {
         "self_hosted_acestep_api_configured": ace_api_configured,
+        "ace_step_api_client_integrated": True,
+        "model_server_benchmarked": model_server_benchmarked,
         "approved_full_song_engine_integrated": False,
-        "audio_engine_ready": ace_api_configured,
+        "audio_engine_ready": False,
         "blender_installed": blender,
         "ffmpeg_installed": ffmpeg,
         "local_clap_dependencies_installed": song_judge_ready,
@@ -55,6 +61,7 @@ def build_preflight(root: Path = ROOT) -> dict:
         render_prerequisites[key]
         for key in (
             "self_hosted_acestep_api_configured",
+            "model_server_benchmarked",
             "blender_installed",
             "ffmpeg_installed",
             "local_clap_dependencies_installed",
@@ -75,7 +82,7 @@ def build_preflight(root: Path = ROOT) -> dict:
         "audio_engine_config": config.get("audio_engine"),
         "approved_full_song_engine_integrated": False,
         "self_hosted_acestep_api_configured": ace_api_configured,
-        "audio_engine_ready": ace_api_configured,
+        "audio_engine_ready": False,
         "local_song_understanding_dependencies": clap_modules,
         "song_judge_ready": song_judge_ready,
         "render_prerequisites": render_prerequisites,
@@ -86,9 +93,9 @@ def build_preflight(root: Path = ROOT) -> dict:
         "publishing_disabled": publishing_disabled,
         "scheduled_automation_enabled": False,
         "owner_actions": [
-            "Run a self-hosted ACE-Step 1.5 API on a suitable computer or runner; the browser website is not an unattended API.",
-            "Set ACESTEP_API_URL only in the runtime environment that can reach the local API; keep any API key out of Git.",
-            "Benchmark runtime, memory and complete English/Hindi song quality before enabling the production pipeline; Android phone alone cannot host this model.",
+            "Provision a free Kaggle Notebook GPU runtime (phone verification is required for GPU access; no payment card is documented as required).",
+            "Run the ACE-Step 1.5 XL/Turbo benchmark in Kaggle; verify actual GPU, VRAM, model load, API health, and English/Hindi outputs before connecting the runtime.",
+            "Kaggle sessions are temporary and quota-limited; do not treat a notebook as a permanent API server. Keep any Kaggle token or YouTube OAuth secret out of Git.",
             "Do not add billing, payment cards, paid API keys, hosted API tokens, or enable public publishing.",
         ],
         "note": (
