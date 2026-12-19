@@ -43,6 +43,7 @@ def build_preflight(root: Path = ROOT) -> dict:
     song_judge_ready = all(clap_modules.values())
     render_prerequisites = {
         "approved_full_song_engine_integrated": bool(APPROVED_SONG_ENGINE),
+        "audio_engine_ready": bool(APPROVED_SONG_ENGINE),
         "blender_installed": blender,
         "ffmpeg_installed": ffmpeg,
         "local_clap_dependencies_installed": song_judge_ready,
