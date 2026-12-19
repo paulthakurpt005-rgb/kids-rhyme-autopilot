@@ -14,9 +14,11 @@ Last verified: 2026-12-20 (Kaggle free-compute route researched)
 - Publishing and production approval remain disabled; no daily schedule is enabled.
 
 ## Remaining build work
-1. Use Kaggle Notebooks as the first free GPU candidate; see FREE_COMPUTE_OPTIONS.md.
-2. Run the diagnostic and ACE-Step benchmark notebook before connecting it to the project. Confirm the actual GPU/VRAM, Python version, disk, model load, API health, and one short English plus one short Hindi output. Kaggle sessions are temporary and quota-limited; they are not a permanent API host.
-3. If the Kaggle benchmark succeeds, package the generation job inside a scheduled Kaggle notebook or trigger it with Kaggle's CLI/API. Store any Kaggle API token only as a secret. Do not use separately billed APIs, payment details, trials or cloud billing.
+1. Open the prepared notebook using the one-click Kaggle import link in kaggle/README.md. Turn on Internet and select a free GPU only.
+2. Run all notebook cells. It checks the assigned GPU and disk, installs the pinned official ACE-Step source, starts the local REST API, and generates one English plus one Hindi sample.
+3. Listen to both MP3s and review singing, vocal naturalness, accompaniment level and Hindi pronunciation. A successful API call is not approval.
+4. For a later manual GitHub Actions run, add KAGGLE_USERNAME and KAGGLE_KEY as repository Actions secrets and run the manual Kaggle music benchmark workflow. It collects the MP3s as an artifact. No daily schedule is enabled.
+5. Do not use separately billed APIs, payment details, trials or cloud billing.
 4. Replace the procedural Blender mascots with properly licensed rigged characters, expressive animation, scene changes and lyric-synced acting.
 5. Test the full English/Hindi long/short pipeline. Keep rejected outputs private.
 6. Add controlled quality review and analytics. Only consider scheduled jobs after repeated good samples and verified free compute.
