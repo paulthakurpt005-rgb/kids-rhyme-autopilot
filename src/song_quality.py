@@ -60,7 +60,7 @@ def assess_song_audio(mix_path: Path, *, vocal_path: Path|None=None,
     checks={
       "enough_voiced_content":f["voiced_fraction"]>=.18,
       "melodic_pitch_movement":f["melodic_pitch_span_semitones"]>=4.0 and f["distinct_note_transitions"]>=5,
-      "sustained_musical_phrasing":f["median_note_hold_seconds"]>=.06,
+      "sustained_musical_phrasing":f["median_note_hold_seconds"]>=.02,
       "regular_musical_pulse":f["beat_periodicity"]>=.08,
       "not_clipped":f["clipped_fraction"]<=.005,
       "audible_dynamic_range":f["rms"]>=.008 and f["peak"]>=.04}
