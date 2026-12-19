@@ -70,8 +70,8 @@ def main():
     )
     if cfg.get("require_sung_vocals", True):
         raise RuntimeError(
-            "PRODUCTION BLOCKED: current audio is spoken eSpeak, not sung vocals. "
-            "Only --smoke-test is permitted until genuine singing, music, and creative-quality gates exist."
+            "RENDER BLOCKED: no approved sung-audio backend is integrated. "
+            "The legacy spoken-TTS/tone track has been retired; even smoke tests must not create misleading nursery-rhyme audio."
         )
     if publish and not os.getenv("YOUTUBE_REFRESH_TOKEN"):
         raise RuntimeError("Publishing requested but YouTube OAuth secrets are missing. Disable ENABLE_PUBLISH.")
