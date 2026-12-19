@@ -1,6 +1,6 @@
 # Audio engine feasibility — current decision
 
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-20
 
 ## Candidate: ACE-Step 1.5
 
@@ -12,7 +12,7 @@ Official resources:
 
 ACE-Step 1.5 is the strongest candidate found for full-song generation: it accepts lyrics plus a style description and creates complete music audio. The official project supports multiple languages and documents CPU inference, but warns CPU performance is significantly slower. It needs roughly 10 GB of disk for core models; a GPU is recommended. The local API is a self-hosted process, not a hosted free inference endpoint.
 
-**Decision:** do not enable it in the production pipeline until a manual local CPU benchmark confirms installability, memory, runtime, quality and licensing for the exact model revision.
+**Decision:** a self-hosted ACE-Step REST API client is now integrated in `src/acestep_client.py` and called by `src/audio.py` / `src/main.py`. It accepts bilingual lyrics and the creative music direction, submits a generation task, polls for completion, downloads the MP3 and converts it to the pipeline WAV format. This is an API integration only: the model server has not been installed or benchmarked, the production gate remains closed, and no automatic workflow can use it until a runtime with adequate compute is available.
 
 ## Free one-time sample route
 
@@ -54,4 +54,4 @@ No engine is approved until all are true:
 - CLAP and signal checks classify the result as a song candidate.
 - Human listening approves the whole track.
 
-The current `src/audio.py` therefore keeps `APPROVED_SONG_ENGINE = False`. This is deliberate; config alone cannot turn it on.
+`ACESTEP_API_URL` must point to a user-controlled ACE-Step 1.5 API server. Optional `ACESTEP_API_KEY` and `ACESTEP_MODEL` are read from the runtime environment; never commit secrets. The default model is `acestep-v15-turbo`, not the hosted XL model. Set `ACESTEP_MODEL` only to a model actually loaded by the server. A configured endpoint does not approve audio: signal/model checks and human review still apply.
