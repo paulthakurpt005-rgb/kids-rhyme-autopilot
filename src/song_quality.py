@@ -90,7 +90,10 @@ def assess_song_audio(mix_path: Path, *, vocal_path: Path|None=None,
                 checks["prominent_instrumental_backing"]=db>=-8
                 checks["vocal_not_buried"]=db<=3
     else:
-        checks["instrumental_backing_verifiable"]=False
+        # Mixed full-song outputs may not expose stems. In that case, accept
+        # the local model's explicit full-song-with-backing classification as
+        # supporting evidence, but never as a replacement for human listening.
+        checks["model_detected_prominent_backing"]=model_passed
     failed=[k for k,v in checks.items() if not v]; objective=not failed
     approved=objective and human_listening_approved
     return {"classification":"approved_song" if approved else ("song_candidate_needs_human_review" if objective else "rejected_or_not_proven_song"),
