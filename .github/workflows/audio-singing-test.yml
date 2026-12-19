@@ -1,0 +1,49 @@
+name: English singing prototype test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kids-rhyme-english-singing-test
+  cancel-in-progress: true
+
+jobs:
+  singing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild/3d-only-quality-gates
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Cache Scylla's Band model bundle
+        uses: actions/cache@v4
+        with:
+          path: .cache/scyllasband/models
+          key: scyllasband-v4-litert-v4-20261106-ubuntu-24.04
+      - name: Install singing runtime
+        run: python -m pip install --upgrade pip && pip install -r requirements-singing.txt
+      - name: Run offline unit tests
+        run: python -m unittest tests.test_singing -v
+      - name: Generate English sung-audio prototype
+        run: python -m src.singing --output output/english-singing-preview.wav --cache-dir .cache/scyllasband --seconds 18 --voice gwen
+      - name: Upload audio prototype for listening review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: english-singing-prototype-${{ github.run_number }}
+          path: |
+            output/english-singing-preview.wav
+            output/english-singing-preview.json
+          if-no-files-found: warn
+          retention-days: 7
