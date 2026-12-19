@@ -1,0 +1,6 @@
+# Optional model-based audio judge; not needed for research-only runs.
+# CPU PyTorch avoids requiring an NVIDIA GPU or CUDA installation.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.10.0+cpu
+transformers>=4.57,<5
+soundfile>=0.13,<1
