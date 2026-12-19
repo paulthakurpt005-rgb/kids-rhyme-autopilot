@@ -50,8 +50,21 @@ class SongQualityTests(unittest.TestCase):
             p=Path(d)/"x.wav"; write_wav(p,x)
             r=assess_song_audio(p,human_listening_approved=True)
             self.assertFalse(r["production_approved"])
-            self.assertFalse(r["checks"]["instrumental_backing_verifiable"])
+            self.assertFalse(r["checks"]["model_detected_prominent_backing"])
             self.assertFalse(r["checks"]["model_based_song_classification"])
+
+    def test_mixed_full_song_can_use_model_for_backing_without_stems(self):
+        rate=24000; t=np.arange(rate*12)/rate
+        idx=np.floor(t/.5).astype(int)%8; freq=np.array([262,294,330,392,330,294,262,220])[idx]
+        phase=2*np.pi*np.cumsum(freq)/rate; beatpos=np.mod(t,.5)
+        x=.16*np.sin(phase)+.10*np.sin(2*np.pi*70*t)*np.exp(-beatpos*28)+.06*np.sin(2*np.pi*392*t)+.04*np.sin(2*np.pi*494*t)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"song.wav"; write_wav(p,x)
+            r=assess_song_audio(p,model_understanding=GOOD_MODEL)
+            self.assertTrue(r["objective_checks_passed"],r["failed_checks"])
+            self.assertEqual(r["classification"],"song_candidate_needs_human_review")
+            self.assertTrue(r["checks"]["model_detected_prominent_backing"])
+            self.assertFalse(r["production_approved"])
 
     def test_model_speech_result_fails_even_with_musical_signal(self):
         rate=24000; t=np.arange(rate*8)/rate
