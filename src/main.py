@@ -57,8 +57,9 @@ def main():
         return 0
     if cfg.get("require_sung_vocals", True) and not audio_backend_configured():
         raise RuntimeError(
-            "RENDER BLOCKED: the repository has no integrated, approved full-song "
-            "singing backend. Research and setup checks can run, but rendering must "
+            "RENDER BLOCKED: no self-hosted ACE-Step API is configured. Set ACESTEP_API_URL "
+            "to a running local ACE-Step 1.5 API server. The browser website is not "
+            "an unattended API. Research and setup checks can run, but rendering must "
             "not create another placeholder video or spoken-audio track."
         )
     style="3d"
