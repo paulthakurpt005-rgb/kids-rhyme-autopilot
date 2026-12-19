@@ -10,6 +10,9 @@ on:
       - 'tests/test_audio.py'
       - 'src/song_quality.py'
       - 'tests/test_song_quality.py'
+      - 'src/song_understanding.py'
+      - 'tests/test_song_understanding.py'
+      - 'requirements-song-understanding.txt'
       - '.github/workflows/audio-singing-test.yml'
   workflow_dispatch:
 
