@@ -16,7 +16,7 @@ project:
   analytics_enabled: false
   production_approved: false
   require_sung_vocals: true
-  audio_engine: blocked-no-approved-singing-engine
+  audio_engine: acestep-1.5-self-hosted-api-client-runtime-unverified
   song_audio_human_approved: false
   long_duration_seconds: 150
   short_duration_seconds: 35
