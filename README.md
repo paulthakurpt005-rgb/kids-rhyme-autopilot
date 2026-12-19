@@ -46,3 +46,19 @@ Open-source software removes licence fees, not compute requirements. Full-song m
 - Creative briefs now include a concept premise, three named characters, story beats, camera/editing direction, music direction, sound-design direction, and a novelty signature. A recent-character ledger rotates character selection within a run and wherever local state persists.
 - A run cannot guarantee never-repeating characters across fresh stateless GitHub-hosted runners unless a small novelty history is retained between runs. Current publishing remains disabled.
 - Important: creative briefs and editing specifications are not yet a professional rendered video. The current Blender renderer, spoken TTS audio, and template lyrics remain unapproved; the new brief does not falsely mark those systems as fixed.
+
+
+## Song-vs-audio quality judge
+
+A WAV file existing, containing a voice, or having some background sound does not
+make it a song. The `src/song_quality.py` gate measures voiced content, melodic
+pitch movement, sustained notes, beat periodicity, clipping and audio level. If
+separate vocal and instrumental stems are supplied, it also checks accompaniment
+prominence and vocal balance. It classifies tracks as rejected/not-proven,
+song-candidate-needs-human-review, or approved-song.
+
+This is an objective screening layer, not an AI listener. It cannot reliably judge
+whether a synthetic singer sounds human, whether the melody is catchy, whether
+pronunciation is natural, or whether lyrics are suitable for children. Therefore
+an objective pass is never sufficient: complete-track human listening approval is
+mandatory before production. Missing backing stems also prevents approval.
