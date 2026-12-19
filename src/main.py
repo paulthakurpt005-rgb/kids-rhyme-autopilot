@@ -149,8 +149,8 @@ def main():
             video=folder/"video.mp4"
             render_video(scene_video,audio,song["lines"]+song["chorus"],video,seconds,width,height,fps)
             quality=validate_video(video,seconds,visual_style=style_used,expected_width=width,expected_height=height)
-            metadata={"title":f"{song['title']} | Kids Nursery Rhyme | {lang.upper()}","description":song["description"]+"\n\nTechnical prototype only: spoken synthetic voice and basic synthesized tones. Not a finished nursery-rhyme song; not approved for publication.\n#nurseryrhymes #kidssongs #preschool",
-                       "production_status":"prototype-not-for-publication","audio_type":"spoken-tts-plus-basic-synth","creative_quality":"not_assessed",
+            metadata={"title":f"{song['title']} | Kids Nursery Rhyme | {lang.upper()}","description":song["description"]+"\n\nGenerated song candidate: audio and technical checks completed; visual, child-safety and final human review are still required before any public release.\n#nurseryrhymes #kidssongs #preschool",
+                       "production_status":"candidate-requires-full-human-review","audio_type":"full-song-model-output","creative_quality":"not_assessed",
                        "theme":theme,"language":lang,"format":fmt,"visual_style":style_used,"duration_seconds":seconds,"quality_check":quality,
                        "creative_concept":song["concept"],"creative_signature":song["signature"],
                        "characters":song["characters"],"story_beats":song["story_beats"],
