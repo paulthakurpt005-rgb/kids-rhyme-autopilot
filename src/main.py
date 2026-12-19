@@ -5,7 +5,8 @@ from pathlib import Path
 import yaml
 from .research import research_trends
 from .creative import make_song
-from .audio import make_audio
+from .audio import make_audio, APPROVED_SONG_ENGINE
+from .song_understanding import classify_song_vs_speech
 from .visuals import render_video
 from .youtube import upload_video
 from .quality import validate_video
@@ -54,6 +55,12 @@ def main():
             print("RESEARCH FAILED: no live nursery-rhyme-specific evidence was found. Generic Google trends and rotating themes do not count.")
             return 2
         return 0
+    if cfg.get("require_sung_vocals", True) and not APPROVED_SONG_ENGINE:
+        raise RuntimeError(
+            "RENDER BLOCKED: the repository has no integrated, approved full-song "
+            "singing backend. Research and setup checks can run, but rendering must "
+            "not create another placeholder video or spoken-audio track."
+        )
     style="3d"
     style_used="3d-animated"
     if not shutil.which("blender"):
@@ -69,11 +76,6 @@ def main():
         and bool(cfg.get("publish_enabled", False))
         and bool(cfg.get("production_approved", False))
     )
-    if cfg.get("require_sung_vocals", True):
-        raise RuntimeError(
-            "RENDER BLOCKED: no approved sung-audio backend is integrated. "
-            "The legacy spoken-TTS/tone track has been retired; even smoke tests must not create misleading nursery-rhyme audio."
-        )
     if publish and not os.getenv("YOUTUBE_REFRESH_TOKEN"):
         raise RuntimeError("Publishing requested but YouTube OAuth secrets are missing. Disable ENABLE_PUBLISH.")
     history = state.setdefault("creative_history", [])
@@ -86,6 +88,34 @@ def main():
             fps=int(cfg.get("fps",12))
             name=f"{datetime.now(timezone.utc).strftime('%Y%m%d')}_{lang}_{fmt}_{theme}_{song['signature'][:8]}"
             folder=outroot/name; folder.mkdir(parents=True,exist_ok=True)
+            audio=folder/"audio.wav"
+            voice=cfg.get("voice_en","en-us") if lang=="en" else cfg.get("voice_hi","hi")
+            text=song["lyrics"]
+            # Repeat the original refrain for the longer episode; short gets one compact pass.
+            if fmt=="long": text=(text+"\n"+"\n".join(song["chorus"]))*3
+            make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)))
+            vocal_stem=folder/"vocal.wav"
+            instrumental_stem=folder/"instrumental.wav"
+            model_report=classify_song_vs_speech(audio)
+            (folder/"song_understanding.json").write_text(
+                json.dumps(model_report,ensure_ascii=False,indent=2),encoding="utf-8"
+            )
+            song_check=assess_song_audio(
+                audio,
+                vocal_path=vocal_stem if vocal_stem.exists() else None,
+                instrumental_path=instrumental_stem if instrumental_stem.exists() else None,
+                model_understanding=model_report,
+                human_listening_approved=bool(cfg.get("song_audio_human_approved",False)),
+            )
+            (folder/"song_quality.json").write_text(
+                json.dumps(song_check,ensure_ascii=False,indent=2),encoding="utf-8"
+            )
+            if not song_check["production_approved"]:
+                raise RuntimeError(
+                    "SONG QUALITY REJECTED: this audio has not proven itself to be a publishable song. "
+                    f"Classification={song_check['classification']}; failed={song_check['failed_checks']}. "
+                    "Separate vocal/instrumental stems and human listening approval are required."
+                )
             scene_video=folder/"scene.mp4"
             script=ROOT/"src/blender_scene.py"
             blender_run = subprocess.run(
@@ -116,29 +146,6 @@ def main():
                  "-i",str(scene_video),"-frames:v","1","-vf",f"scale={width}:{height}",str(thumb)],
                 check=True,capture_output=True,text=True
             )
-            audio=folder/"audio.wav"
-            voice=cfg.get("voice_en","en-us") if lang=="en" else cfg.get("voice_hi","hi")
-            text=song["lyrics"]
-            # Repeat the original refrain for the longer episode; short gets one compact pass.
-            if fmt=="long": text=(text+"\n"+"\n".join(song["chorus"]))*3
-            make_audio(text,audio,voice,seconds,float(cfg.get("music_volume",.12)))
-            vocal_stem=folder/"vocal.wav"
-            instrumental_stem=folder/"instrumental.wav"
-            song_check=assess_song_audio(
-                audio,
-                vocal_path=vocal_stem if vocal_stem.exists() else None,
-                instrumental_path=instrumental_stem if instrumental_stem.exists() else None,
-                human_listening_approved=bool(cfg.get("song_audio_human_approved",False)),
-            )
-            (folder/"song_quality.json").write_text(
-                json.dumps(song_check,ensure_ascii=False,indent=2),encoding="utf-8"
-            )
-            if not song_check["production_approved"]:
-                raise RuntimeError(
-                    "SONG QUALITY REJECTED: this audio has not proven itself to be a publishable song. "
-                    f"Classification={song_check['classification']}; failed={song_check['failed_checks']}. "
-                    "Separate vocal/instrumental stems and human listening approval are required."
-                )
             video=folder/"video.mp4"
             render_video(scene_video,audio,song["lines"]+song["chorus"],video,seconds,width,height,fps)
             quality=validate_video(video,seconds,visual_style=style_used,expected_width=width,expected_height=height)
