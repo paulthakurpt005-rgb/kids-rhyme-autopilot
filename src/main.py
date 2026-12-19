@@ -68,7 +68,7 @@ def main():
         and bool(cfg.get("publish_enabled", False))
         and bool(cfg.get("production_approved", False))
     )
-    if not args.smoke_test and cfg.get("require_sung_vocals", True):
+    if cfg.get("require_sung_vocals", True):
         raise RuntimeError(
             "PRODUCTION BLOCKED: current audio is spoken eSpeak, not sung vocals. "
             "Only --smoke-test is permitted until genuine singing, music, and creative-quality gates exist."
